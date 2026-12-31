@@ -366,6 +366,7 @@
     CODE.forEach(function (k) {
       if (k[0] !== "all" && (id === "all" || id === k[0])) CH[k[0]] = on;
     });
+    if (on) credit("code:" + id);
     if (!CH.dance) {
       LT.forEach(function (l) {
         l.ry = 0;
@@ -401,7 +402,7 @@
       s = small ? 66 : ch < 520 ? 54 : 112,
       l = small ? 16 : ch < 520 ? 16 : 30,
       I = insets,
-      y = small ? (mode === "run" ? h[1] - (76 + I[0] + s / 2) * u : -h[1] + (14 + I[1] + s / 2) * u) : .5;
+      y = small ? (mode === "run" || mode === "build" ? h[1] - (76 + I[0] + s / 2) * u : -h[1] + (14 + I[1] + s / 2) * u) : .5;
     return { x: -h[0] + (l + s / 2) * u, y: y, s: s * u, l: l, t: (.5 - y / h[1] * .5) * ch - s / 2, p: s };
   }
   /* touch a letter of the title and it hops, dropping its snow */
@@ -507,6 +508,7 @@
       kick(l, .022);
       l.rv = -x * .035;
       l.hits++;
+      if (l.hits > 2) credit("letter");
       l.fv += .035;
       l.sp.push([x, y, .15 + Math.random() * .08, Math.random() * 6]);
       poof(p, 26, .07, -.15);
@@ -520,8 +522,14 @@
       }
     } else if (b.k !== "sky") {
       poof(p, b.k === "tree" ? 34 : 24, b.k === "tree" ? .09 : .07, p[1] - 1.2);
-      if (b.k === "hut") lamp = !lamp;
-      if (b.k === "chair") chairs[b.c][4] += .16;
+      if (b.k === "hut") {
+        lamp = !lamp;
+        credit("lamp");
+      }
+      if (b.k === "chair") {
+        chairs[b.c][4] += .16;
+        credit("chair");
+      }
     }
     blip(b.k === "hut" ? 700 : 150 + Math.random() * 60);
   }
@@ -647,6 +655,14 @@
     GIFT = h.indexOf("board=") ? null : unpack(h.slice(6));
     if (GIFT) h = "my-board";
     else if (h.indexOf("board=") === 0) h = "slot2";
+    SGIFT = h.indexOf("slope=") ? null : unslope(h.slice(6));
+    if (SGIFT) h = "my-slope";
+    else if (h.indexOf("slope=") === 0) h = "slot2";
+    var ride = h === "slope-ride";
+    if (ride) {
+      h = "my-slope";
+      OWN = OWN || { o: SLOPE.o, best: SLOPE.best, from: h };
+    } else OWN = null;
     if (h === "race") {
       race = 1;
       h = "drop-in";
@@ -683,14 +699,16 @@
       layout();
     }
     var was = mode;
-    mode = f ? (f.id === "drop-in" ? "run" : "file") : h ? "card" : "title";
+    mode = f ? (f.id === "drop-in" || ride ? "run" : f.id === "my-slope" && !SGIFT ? "build" : "file") : h ? "card" : "title";
     cur = mode === "file" ? f : null;
     part = null;
-    ["title", "open", "run"].forEach(function (k) {
+    ["title", "open", "run", "build"].forEach(function (k) {
       body.classList.toggle(k, mode === (k === "open" ? "file" : k));
     });
     if (mode === "run") runStart();
     else if (RUN) runStop();
+    if (mode === "build") edStart();
+    else edStop();
     $("#back").style.cssText = arrowCss();
     $("#file").hidden = mode !== "file";
     $("#back").hidden = mode === "title";
@@ -698,7 +716,7 @@
       ? "Click the picture to throw a snowball"
       : mode === "card"
       ? "Arrows to move, Enter to open"
-      : mode === "run"
+      : mode === "run" || mode === "build"
       ? ""
       : "Drag the object to turn it";
     if (was === "title" && mode === "card") {
@@ -710,12 +728,13 @@
     }
     if (mode === "card") {
       pick(sel);
-      if ((was === "file" || was === "run") && !small) {
+      if ((was === "file" || was === "run" || was === "build") && !small) {
         var b = $("#files").children[sel];
         b && b.focus({ preventScroll: true });
       }
     }
     if (mode === "file") {
+      if (slot === 0) credit("file:" + f.id);
       f.on = 1;
       f.ry = f.sway ? .2 : -.45;
       f.rx = .28;
@@ -728,7 +747,8 @@
     } else if (was !== "title" && mode !== "title") blip(360);
   }
   function back() {
-    go(mode === "file" || mode === "run" ? (slot ? "slot2" : "card") : "");
+    if (mode === "run" && OWN) return go(OWN.from);
+    go(mode === "file" || mode === "run" || mode === "build" ? (slot ? "slot2" : "card") : "");
   }
   /* ---- file contents ---- */
   function cmd(s) {
@@ -841,6 +861,7 @@
               clearInterval(id);
               f.shake = 0;
               repaired(f);
+              credit("fixed");
               try {
                 localStorage.setItem("bash_found", 1);
               } catch (e) {}
@@ -1038,6 +1059,7 @@
           }).join(""),
         );
       } catch (e) {}
+      credit("board");
     }
     function cell(e) {
       var r = cv.getBoundingClientRect();
@@ -1131,21 +1153,7 @@
     };
     var end = el("p");
     send.onclick = function () {
-      var u = location.origin + "/#board=" + pack(a);
-      function said(s) {
-        send.textContent = s;
-        setTimeout(function () {
-          send.textContent = "Share";
-        }, 1800);
-      }
-      if (navigator.share && coarse) navigator.share({ title: "BASH", text: "I painted you a board.", url: u }).catch(function () {});
-      else {
-        navigator.clipboard.writeText(u).then(function () {
-          said("Copied");
-        }, function () {
-          said("Copy failed");
-        });
-      }
+      share(send, "/#board=" + pack(a), "I painted you a board.");
     };
     end.append(ride, send, brush, wipe);
     b.append(cmd("paint my-board"), cv, pal, set, end);
@@ -1168,7 +1176,7 @@
   function show(f) {
     var h = $(".panel h2"), b = $(".panel .body");
     h.textContent = "";
-    h.append(el("i", "", "~/"), f.fixed ? "bash-addiction" : GIFT ? "a-board-for-you" : f.id);
+    h.append(el("i", "", "~/"), f.fixed ? "bash-addiction" : GIFT ? "a-board-for-you" : SGIFT ? "a-slope-for-you" : f.id);
     b.textContent = "";
     text(b, f.id);
     if (VIEW[f.id]) VIEW[f.id](b, f);
@@ -1281,7 +1289,10 @@
         return msg();
       }
       open(i);
-      if (!left) on = 3;
+      if (!left) {
+        on = 3;
+        credit("mines");
+      }
       blip(500);
       msg();
     }
@@ -1349,6 +1360,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "Escape" && mode !== "title") return back();
     if (mode === "run") return runKey(e);
+    if (mode === "build") return edKey(e);
     if (mode === "file") {
       var G = e.target.closest && e.target.closest(".mines"), st = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 8, ArrowUp: -8 }[e.key];
       if (G && st) {
@@ -1532,6 +1544,24 @@
       ghost: function () {
         return GHOST;
       },
+      /* the first n blocks of the save file count as found */
+      save: function (n) {
+        items().forEach(function (q, i) {
+          var was = q.has;
+          q.has = function () {
+            return i < n || was();
+          };
+        });
+        gild();
+      },
+      slope: function () {
+        return SLOPE.o;
+      },
+      workshop: function () {
+        return ED;
+      },
+      slopeCode: slopeCode,
+      unslope: unslope,
       pack: pack,
       unpack: unpack,
     };
@@ -1568,6 +1598,7 @@
       });
       PAL.st += (T.st - PAL.st) * e;
     }
+    if (!CH.time) credit("sky:" + (h < 7.2 || h >= 18.4 ? "night" : h < 10.2 ? "dawn" : h < 15.2 ? "day" : "dusk"));
     var day = h > 8.2 && h < 17.4, v = day ? (h - 8.2) / 9.2 : ((h + 24 - 17.4) % 24) / 14.8;
     sun = [(v - .5) * 1.7, .02 + .40 * Math.sin(Math.PI * v), day ? 1 : 2];
     body.classList.toggle("bright", PAL.f[1] > .27);
@@ -1721,7 +1752,17 @@
       [-1, 1].forEach(function (s) {
         w.box(s * 1.22, h + .02, -1.12, .1, .1, .16, "#e8505b").box(s * 1.24, .5, .1, .06, .05, 1.2, k);
       });
-      w.box(0, h + .01, -1.1, 1.6, .04, .14, k).box(0, .5, .12, 1.1, .04, .12, k);
+      w.box(0, h + .01, -1.1, 1.6, .04, .14, k);
+      /* chevrons painted on the ramp */
+      [.75, .05].forEach(function (z) {
+        [-1, 1].forEach(function (s) {
+          var q = [[0, z - .62], [0, z - .3], [s * .72, z + .24], [s * .72, z - .08]].map(function (a) {
+            return [a[0], (1.4 - a[1]) * h / 2.6 + .03, a[1]];
+          });
+          if (s < 0) q.reverse();
+          w.tri(q[0], q[1], q[2], k).tri(q[0], q[2], q[3], k);
+        });
+      });
       RM["kick" + n] = buf(w.d);
     });
     var wedge = function (w) {
@@ -1932,7 +1973,15 @@
       vs: vs,
       rec: [],
       cheat: !!(CH.moon || CH.big),
+      own: OWN ? OWN.o.slice() : null,
     };
+    if (OWN) {
+      RUN.next = 1e9;
+      RUN.own.sort(function (a, b) {
+        return a.s - b.s;
+      });
+      if (!RM.finish) finishMesh();
+    }
     $("#gh").textContent = "";
     for (var n = 0; n < 150; n++) {
       RUN.lumps.push([
@@ -1952,7 +2001,9 @@
     $("#say").hidden = true;
     $("#hud").hidden = false;
     $("#tip").hidden = false;
-    $("#tip").textContent = coarse
+    $("#tip").textContent = OWN
+      ? (OWN.gift && OWN.best ? "Score to beat: " + OWN.best + ". " : "") + "The finish is " + SL + " m down."
+      : coarse
       ? "Hold a side to steer, swipe up to jump. In the air, swipe to flip, add a finger to grab."
       : "Arrows steer, Space jumps. In the air, arrows spin and flip, hold Space to grab.";
     hud();
@@ -2012,6 +2063,10 @@
   }
   /* ---- the avalanche: always a little faster than you, tricks buy you distance ---- */
   function chase(R, dt) {
+    if (R.own) {
+      $("#av").textContent = R.dead ? "" : Math.max(0, SL - Math.floor(R.d)) + " m to go";
+      return;
+    }
     if (!R.slide) {
       if (R.d < 150 || R.dead) return;
       R.slide = 1;
@@ -2110,7 +2165,11 @@
   function hud() {
     $("#score").textContent = (RUN.dead ? RUN.end : Math.floor(RUN.d)) + RUN.pts;
     var m = RUN.combo > 0 && !RUN.dead;
-    $("#best").textContent = m ? "Combo x" + Math.min(5, RUN.combo + 1) : runBest ? "Best " + runBest : "";
+    $("#best").textContent = m
+      ? "Combo x" + Math.min(5, RUN.combo + 1)
+      : (OWN ? OWN.best : runBest)
+      ? (OWN && OWN.gift ? "To beat " : "Best ") + (OWN ? OWN.best : runBest)
+      : "";
     $("#best").className = m ? "on" : "";
   }
   function learn(k) {
@@ -2269,30 +2328,43 @@
     $("#tip").hidden = true;
     $("#say").hidden = true;
     $("#gh").textContent = "";
-    var tot = R.end + R.pts, nb = tot > runBest && !R.cheat, old = R.vs && R.vs.p;
-    if (!R.cheat && R.rec.length > 70 && (!GHOST || tot > GHOST.p)) {
+    var tot = R.end + R.pts, nb = tot > (R.own ? SLOPE.best : runBest) && !R.cheat && !(OWN && OWN.gift), old = R.vs && R.vs.p;
+    if (!R.cheat && !R.own && R.rec.length > 70 && (!GHOST || tot > GHOST.p)) {
       GHOST = { s: R.seed, p: tot, r: R.rec };
       try {
         localStorage.setItem("bash_ghost", JSON.stringify(GHOST));
       } catch (e) {}
     }
-    if (nb) {
+    if (nb && R.own) {
+      OWN.best = SLOPE.best = tot;
+      keepSlope();
+    } else if (nb) {
       runBest = tot;
       try {
         localStorage.setItem("bash_run_best", tot);
       } catch (e) {}
     }
+    if (old && tot > old) credit("ghost");
     hud();
+    result(R, nb ? "New best" : R.why || "Wiped out", [
+      nb && R.why === "Buried" ? "The avalanche got you." : "",
+      tot + " points, " + R.end + " m down the mountain.",
+      old ? (tot > old ? "You beat your ghost by " + (tot - old) + "." : "Your ghost had " + old + ".") : "",
+    ]);
+  }
+  function result(R, title, lines) {
     setTimeout(function () {
       if (RUN !== R) return;
-      $("#over h2").textContent = nb ? "New best" : R.why || "Wiped out";
+      $("#over h2").textContent = title;
       var b = $("#res");
       b.textContent = "";
-      if (nb && R.why === "Buried") b.append(para("The avalanche got you."));
-      b.append(para(tot + " points, " + R.end + " m down the mountain."));
-      if (old) b.append(para(tot > old ? "You beat your ghost by " + (tot - old) + "." : "Your ghost had " + old + "."));
+      lines.forEach(function (s) {
+        if (s) b.append(para(s));
+      });
       if (R.cheat) b.append(para("Cheats on, score not kept."));
-      $("#race").hidden = !GHOST;
+      $("#race").hidden = !GHOST || !!R.own;
+      $("#edit").hidden = !R.own;
+      $("#edit").textContent = OWN && OWN.gift ? "Build mine" : "Edit slope";
       if (R.top) b.append(para("Best trick: " + R.topName + ", " + R.top + "."));
       b.append(para("Tricks found: " + Object.keys(learnt).length + " of " + BOOKN + (R.fresh ? ", " + R.fresh + " new." : ".")));
       $("#book").hidden = true;
@@ -2446,6 +2518,8 @@
       edge(R.e);
       R.e += 3;
     }
+    while (R.own && R.own.length && R.own[0].s < R.d + 80) R.obs = R.obs.concat(onSnow(R.own.shift()));
+    if (R.own && !R.dead && !R.air && !R.rail && R.d >= SL) arrive();
     var sw = R.v * dt;
     for (i = R.obs.length; i--;) {
       o = R.obs[i];
@@ -2541,6 +2615,7 @@
         0,
       );
     });
+    if (R.own && R.d > SL - 90) mesh(RM.finish, tr(0, gy(0, SL), R.d - SL), .9, 0);
     if (R.vs) drawGhost(R, dt, view);
     var gd = (gy(R.x, R.d + .6) - gy(R.x, R.d - .6)) / 1.2;
     if (R.h > .12 && !R.rail) mesh(RM.shade, mul(tr(R.x, base + .06, 0), mul(rx(-1.5708), sc(Math.max(.4, 1 - R.h * .12)))), .8, 0);
@@ -2730,7 +2805,825 @@
     runStart();
     document.activeElement.blur();
   };
+  $("#edit").onclick = function () {
+    go("my-slope");
+  };
   $("#bookb").onclick = book;
+
+  /* ================= My slope: a slope you build with your own hands, 300 metres, kept in the address of a link ================= */
+  var SL = 300, FULL = 120, OWN = null, SGIFT = null, ED = null, SLOPE = null;
+  /* name, half width, where it begins and ends along the slope, height; the order is the one used in links */
+  var KIND = [
+    ["tree", "Tree", .8, 0, 0, 2.5],
+    ["rock", "Rock", .8, 0, 0, .5],
+    ["kick0", "Kicker", 1.3, -1, 1, .5],
+    ["kick1", "Big kicker", 2.1, -2, 2, .8],
+    ["rail0", "Rail", .7, 0, 10, .6],
+    ["rail1", "Log", .7, 0, 10, .6],
+    ["gate", "Gate", 2, 0, 0, 1],
+  ];
+  var FIRST =
+    "2,0,24 0,-5,30 0,5,30 6,-2,44 0,3,46 6,3,58 1,-3,60 4,0,74 0,-4,76 0,4,80 3,0,100 0,-6,104 0,6,104 0,-7,112 0,7,112 6,0,128 5,-3,142 4,4,142 0,0,146 2,-3,168 2,3,168 1,0,170 6,0,186 0,-3,196 0,3,198 0,0,206 6,-5,216 6,5,228 3,0,250 0,-8,252 0,8,252 4,0,274"
+      .split(" ").map(function (q) {
+        q = q.split(",");
+        return { k: +q[0], x: +q[1], s: +q[2] };
+      });
+  /* two bytes for each object: 3 bits for what, 5 for across, 8 for along. In front, the score to beat */
+  function slopeCode(o, best) {
+    var b = "";
+    o.slice().sort(function (p, q) {
+      return p.s - q.s || p.x - q.x;
+    }).forEach(function (q) {
+      b += String.fromCharCode(q.k << 5 | q.x + 9, q.s / 2);
+    });
+    return (best || 0).toString(36) + "." + btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+  }
+  function unslope(t) {
+    var m = /^([0-9a-z]{1,5})\.([\w-]{2,330})$/.exec(t || ""), o = [], d;
+    if (!m) return null;
+    try {
+      d = atob(m[2].replace(/-/g, "+").replace(/_/g, "/"));
+    } catch (e) {
+      return null;
+    }
+    if (d.length % 2 || d.length > FULL * 2) return null;
+    for (var i = 0; i < d.length; i += 2) {
+      var a = d.charCodeAt(i), q = { k: a >> 5, x: (a & 31) - 9, s: d.charCodeAt(i + 1) * 2 };
+      if (q.k > 6 || q.x > 9 || q.s < 14 || q.s > SL - 6) return null;
+      o.push(q);
+    }
+    return { o: o, best: parseInt(m[1], 36) };
+  }
+  try {
+    SLOPE = unslope(localStorage.getItem("bash_slope"));
+  } catch (e) {}
+  SLOPE = SLOPE || { o: FIRST, best: 0 };
+  function keepSlope() {
+    try {
+      localStorage.setItem("bash_slope", slopeCode(SLOPE.o, SLOPE.best));
+    } catch (e) {}
+  }
+  /* what an object of the drawing is on the snow */
+  function onSnow(q) {
+    var h = rnd(q.x + 20, q.s), K = KIND[q.k][0];
+    function one(k, x, z) {
+      return { k: k, x: x, s: q.s, y: gy(x, q.s) - .06, z: z, r: h * 6, b: 0, q: q };
+    }
+    if (K === "gate") {
+      var c = "gate" + (q.s / 2 & 1), g = one(c, q.x - 1.7, 1);
+      g.gate = q.x;
+      g.pair = one(c, q.x + 1.7, 1);
+      return [g, g.pair];
+    }
+    var o = one(K, q.x, K === "tree" ? .85 + h * .5 : K === "rock" ? .9 + h * .4 : K === "kick1" ? 1.7 : 1);
+    if (K.slice(0, 4) === "rail") {
+      var y = -9;
+      for (var i = 0; i <= 10; i++) y = Math.max(y, gy(q.x, q.s + i));
+      o.len = 10;
+      o.y = o.top = y + .62;
+    }
+    return [o];
+  }
+  function drawThing(o, d, g) {
+    mesh(
+      RM[o.k],
+      mul(tr(o.x, o.y, d - o.s), mul(ry(o.k === "tree" || o.k === "rock" ? o.r : 0), sc(o.z * (o.pop === undefined ? 1 : o.pop)))),
+      g || .86,
+      0,
+    );
+  }
+  function finishMesh() {
+    var o = K3.Mo();
+    [-1, 1].forEach(function (s) {
+      o.box(s * 9.6, 2.2, 0, .3, 4.8, .3, "#e6eef5").box(s * 9.6, .3, 0, .7, .6, .7, "#e8505b");
+    });
+    for (var i = 0; i < 24; i++) for (var j = 0; j < 2; j++) o.box(-9.2 + i * .8, 3.7 + j * .7, 0, .8, .7, .12, (i + j) & 1 ? "#141a22" : "#eef4fa");
+    RM.finish = buf(o.d);
+  }
+  /* ---- the whole slope seen from above, start on the left ---- */
+  var DOT = ["#2f5a55", "#6a7690", "#3f8fd0", "#e8505b", "#2f7fc0", "#9a6d42", "#e8505b"];
+  function slopeMap(cv, o, a, b) {
+    var x = cv.getContext("2d");
+    cv.width = SL;
+    cv.height = 25;
+    x.fillStyle = "#c3d3e4";
+    x.fillRect(0, 0, SL, 25);
+    x.fillStyle = "#b3c5d9";
+    for (var i = 50; i < SL; i += 50) x.fillRect(i, 0, 1, 25);
+    for (i = 0; i < 25; i++) {
+      x.fillStyle = i & 2 ? "#141a22" : "#fff";
+      x.fillRect(SL - 4, i, 2, 1);
+      x.fillStyle = i & 2 ? "#fff" : "#141a22";
+      x.fillRect(SL - 2, i, 2, 1);
+    }
+    o.forEach(function (q) {
+      var y = q.x + 12;
+      x.fillStyle = DOT[q.k];
+      if (q.k === 0) {
+        x.fillRect(q.s - 1, y - 1, 3, 3);
+        x.fillStyle = "#4d857b";
+        x.fillRect(q.s, y - 1, 1, 1);
+      } else if (q.k === 1) x.fillRect(q.s - 1, y, 3, 2);
+      else if (q.k === 2) x.fillRect(q.s - 1, y - 1, 3, 4);
+      else if (q.k === 3) x.fillRect(q.s - 2, y - 2, 4, 5);
+      else if (q.k < 6) x.fillRect(q.s, y, 10, 1);
+      else {
+        x.fillStyle = q.s / 2 & 1 ? "#2f7fc0" : "#e8505b";
+        x.fillRect(q.s, y - 2, 2, 1);
+        x.fillRect(q.s, y + 2, 2, 1);
+      }
+    });
+    if (a !== undefined) {
+      x.strokeStyle = "#0b0d10";
+      x.lineWidth = 2;
+      x.strokeRect(Math.max(1, a), 1, Math.min(SL - 1, b) - Math.max(1, a), 23);
+    }
+  }
+  /* small pictures of the objects, made with the real models */
+  function icons() {
+    var w = 44, h = 34, P = [FO * h / w, 0, 0, 0, 0, FO, 0, 0, 0, 0, -1.002, -1, 0, 0, -.2, 0], far = [4.7, 2.5, 5.6, 4.6, 6.4, 6.4, 5];
+    KIND.forEach(function (K, n) {
+      var cv = $("#kit button:nth-child(" + (n + 1) + ") canvas"), x = cv.getContext("2d"), px = new Uint8Array(w * h * 4);
+      cv.width = w;
+      cv.height = h;
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(1, 0, 1, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      begin(
+        mul(
+          P,
+          mul(
+            tr(n > 3 && n < 6 ? .5 : 0, [-1.3, -.3, -.35, -.35, .3, .3, -.75][n], -far[n]),
+            mul(rx(n > 3 ? .3 : .36), ry([0, -.5, -1, -1, 1, 1, -.4][n])),
+          ),
+        ),
+        0,
+        90,
+      );
+      gl.uniform3fv(M.u("tw"), [1.15, 1.18, 1.22]);
+      gl.uniform2f(M.u("r"), w, h);
+      if (n === 6) {
+        mesh(RM.gate0, tr(-1.1, 0, 0), 1, 0);
+        mesh(RM.gate0, tr(.7, 0, 0), 1, 0);
+      } else mesh(RM[K[0]], n > 3 ? mul(tr(0, 0, 2.6), sxyz(2.6, 1.5, .52)) : ID, 1, 0);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      var im = x.createImageData(w, h);
+      for (var i = 0; i < w * h; i++) {
+        var a = ((h - 1 - (i / w | 0)) * w + i % w) * 4;
+        if (px[a] > 250 && px[a + 1] < 5 && px[a + 2] > 250) continue;
+        for (var j = 0; j < 3; j++) im.data[i * 4 + j] = px[a + j];
+        im.data[i * 4 + 3] = 255;
+      }
+      x.putImageData(im, 0, 0);
+    });
+    gl.clearColor(0, 0, 0, 1);
+  }
+  /* ---- the workshop ---- */
+  function edStart() {
+    if (!RM.ground) runMeshes();
+    if (!RM.finish) finishMesh();
+    rideBoard();
+    if (!ED) {
+      ED = { s: 14, go: 14, k: 0, at: null, hit: null, things: [], edges: [], puffs: [], pic: 0 };
+      var die = seeded(5);
+      for (var s = -33; s < SL + 90; s += 3) {
+        [-1, 1].forEach(function (q) {
+          if (die() < .8) {
+            var x = q * (11 + die() * 5), z = s + die() * 2;
+            ED.edges.push({ k: "tree", x: x, s: z, y: gy(x, z) - .06, z: .9 + die() * .8, r: die() * 6 });
+          }
+        });
+      }
+    }
+    ED.at = ED.hit = null;
+    ED.down = null;
+    $("#build").hidden = false;
+    $("#how").textContent = coarse
+      ? "Tap the snow to place, tap an object to remove it. Slide to move along."
+      : "Click the snow to place, click an object to remove it. Drag or scroll to move along.";
+    tool(ED.k);
+    fresh();
+  }
+  function edStop() {
+    $("#build").hidden = true;
+    if (ED) ED.at = ED.hit = null;
+  }
+  function tool(k) {
+    ED.k = k;
+    document.querySelectorAll("#kit button").forEach(function (b, i) {
+      b.setAttribute("aria-pressed", i === k);
+    });
+  }
+  /* after every change */
+  function fresh(q) {
+    ED.things = [];
+    SLOPE.o.forEach(function (o) {
+      onSnow(o).forEach(function (t) {
+        if (o === q) t.pop = .2;
+        ED.things.push(t);
+      });
+    });
+    ED.map = null;
+    $("#many").textContent = SLOPE.o.length + " of " + FULL;
+  }
+  function changed(q) {
+    ED.was = null;
+    $("#mix").textContent = "Random";
+    $("#wipe").textContent = "Clear";
+    SLOPE.best = 0;
+    keepSlope();
+    fresh(q);
+  }
+  function edView() {
+    var D = (small ? 11 : 12.4) * FO / (W / H), t = small ? .92 : .58;
+    return { D: D, t: t, Y: D * Math.sin(t), Z: D * Math.cos(t) };
+  }
+  /* the spot of snow under a point of the screen */
+  function under(px, py) {
+    var V = edView(),
+      a = (px / cw * 2 - 1) * W / H / FO,
+      b = (1 - py / ch * 2) / FO,
+      c = Math.cos(V.t),
+      s = Math.sin(V.t),
+      dy = c * b - s,
+      dz = -s * b - c,
+      h = 0,
+      x = 0,
+      z = 0;
+    if (dy > -.05) return null;
+    for (var i = 0; i < 4; i++) {
+      var u = (h - V.Y) / dy;
+      x = a * u;
+      z = V.Z + dz * u;
+      h = gy(x, ED.s - z);
+    }
+    return { x: x, s: ED.s - z };
+  }
+  function snap(p) {
+    if (!p || Math.abs(p.x) > 10.4 || p.s < 12 || p.s > SL - 2) return null;
+    return { x: Math.max(-9, Math.min(9, Math.round(p.x))), s: Math.max(14, Math.min(SL - 6, Math.round(p.s / 2) * 2)) };
+  }
+  /* the object under a point of the screen: the nearest one, seen from the camera */
+  function aim(px, py) {
+    var best = null, far = 1;
+    if (!ED.view) return null;
+    SLOPE.o.forEach(function (o) {
+      var K = KIND[o.k], z = ED.s - o.s;
+      if (Math.abs(z) > 90) return;
+      var y = gy(o.x, o.s),
+        rail = K[4] > 5,
+        A = rail ? pj(ED.view, o.x, y + .5, z) : pj(ED.view, o.x - (o.k === 6 ? 1.7 : 0), y + .1, z),
+        B = rail ? pj(ED.view, o.x, y + .5, z - 10) : pj(ED.view, o.x + (o.k === 6 ? 1.7 : 0), y + K[5], z),
+        U = Math.abs(pj(ED.view, o.x + 1, y, z)[0] - pj(ED.view, o.x, y, z)[0]),
+        dx = B[0] - A[0],
+        dy = B[1] - A[1],
+        u = Math.max(0, Math.min(1, ((px - A[0]) * dx + (py - A[1]) * dy) / (dx * dx + dy * dy || 1))),
+        d = Math.hypot(px - A[0] - dx * u, py - A[1] - dy * u) / Math.max(coarse ? 15 : 10, U * (o.k === 6 ? .7 : K[2]));
+      if (d < far) {
+        far = d;
+        best = o;
+      }
+    });
+    return best;
+  }
+  function over(x, s) {
+    return SLOPE.o.filter(function (o) {
+      var K = KIND[o.k];
+      return Math.abs(o.x - x) < Math.min(1, K[2]) && s >= o.s + Math.min(K[3], 0) && s <= o.s + K[4];
+    })[0] || null;
+  }
+  function snowPuff(o) {
+    for (var i = 0; i < 26; i++) {
+      var z = o.s + (KIND[o.k][4] > 5 ? Math.random() * 10 : 0);
+      ED.puffs.push([
+        o.x + (Math.random() - .5) * 1.6,
+        gy(o.x, z) + .1,
+        z,
+        (Math.random() - .5) * .09,
+        .04 + Math.random() * .08,
+        (Math.random() - .5) * .09,
+        1 + Math.random() * 1.6,
+      ]);
+    }
+  }
+  function act(at, hit) {
+    if (hit) {
+      SLOPE.o = SLOPE.o.filter(function (o) {
+        return o !== hit;
+      });
+      snowPuff(hit);
+      blip(260);
+      changed();
+    } else if (at) {
+      if (SLOPE.o.length >= FULL) {
+        $("#how").textContent = "The slope is full. Click an object to remove it.";
+        return blip(140);
+      }
+      var q = { k: ED.k, x: at.x, s: at.s };
+      SLOPE.o = SLOPE.o.concat(q);
+      snowPuff(q);
+      blip(560 + ED.k * 45);
+      changed(q);
+    }
+  }
+  function edFrame(dt, t) {
+    var V = edView(), P = mul(proj, rx(V.t)), i;
+    ED.go = Math.max(4, Math.min(SL - 8, ED.go));
+    ED.s += (ED.go - ED.s) * (reduced ? 1 : 1 - Math.pow(.78, dt));
+    var view = ED.view = mul(P, tr(0, -V.Y, -V.Z));
+    if (ED.mouse && !ED.down) {
+      ED.hit = aim(ED.mouse[0], ED.mouse[1]);
+      ED.at = snap(under(ED.mouse[0], ED.mouse[1]));
+    }
+    /* the pictures of the tools need the colours of the hour, known from the first frame on */
+    if (!ED.pic) {
+      ED.pic = 1;
+      icons();
+      gl.viewport(0, 0, W, H);
+    }
+    drawSky(0, -V.t, t);
+    begin(view, t, V.D + 22);
+    for (var k = Math.floor((ED.s - 60) / GL), e = k + 4; k < e; k++) mesh(RM.ground, tr(0, 0, ED.s - k * GL), .8, 0);
+    /* a line of blue paint every ten metres, as on a race slope */
+    var ln = [], z, x;
+    for (z = 0; z < SL; z += 10) {
+      if (z < ED.s - 50 || z > ED.s + 70) continue;
+      for (x = -10; x < 10; x += 2) {
+        if (z % 50 && (x + 10) % 4) continue;
+        [x, x + (z % 50 ? 1 : 2)].forEach(function (a) {
+          ln.push(a, gy(a, z) + .05, ED.s - z, .34, .52, .72, 0, 1, .4);
+        });
+      }
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, RM.lb = RM.lb || gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ln), gl.DYNAMIC_DRAW);
+    if (ln.length) mesh({ b: RM.lb, n: ln.length / 9 }, ID, .9, 0, gl.LINES);
+    ED.edges.forEach(function (o) {
+      if (o.s > ED.s - 40 && o.s < ED.s + 75) drawThing(o, ED.s);
+    });
+    mesh(RM.finish, tr(0, gy(0, SL), ED.s - SL), .9, 0);
+    mesh(RM.board, mul(tr(0, gy(0, 2) + .1, ED.s - 2), mul(rx(-1.5708), sc(.9))), 1.12, 0);
+    ED.things.forEach(function (o) {
+      if (o.pop !== undefined && (o.pop += (1.02 - o.pop) * (reduced ? 1 : 1 - Math.pow(.8, dt))) > .99) o.pop = undefined;
+      if (o.s < ED.s - 45 || o.s > ED.s + 75) return;
+      if (o.q === ED.hit && !ED.down) {
+        gl.uniform1f(M.u("gh"), 1);
+        drawThing(o, ED.s, 1.7);
+        gl.uniform1f(M.u("gh"), 0);
+      } else drawThing(o, ED.s);
+    });
+    if (ED.at && !ED.hit && !ED.down) {
+      gl.uniform1f(M.u("gh"), 1);
+      onSnow({ k: ED.k, x: ED.at.x, s: ED.at.s }).forEach(function (o) {
+        drawThing(o, ED.s, 1.5);
+      });
+      gl.uniform1f(M.u("gh"), 0);
+    }
+    var sp = [];
+    for (i = ED.puffs.length; i--;) {
+      var u = ED.puffs[i];
+      u[4] -= .0055 * dt;
+      u[0] += u[3] * dt;
+      u[1] += u[4] * dt;
+      u[2] += u[5] * dt;
+      if (u[1] < gy(u[0], u[2]) - .1) ED.puffs.splice(i, 1);
+      else sp.push(u[0], u[1], ED.s - u[2], u[6]);
+    }
+    points(sp, view, H * (small ? .2 : .1));
+    flakes(dt, t);
+    gl.disable(gl.DEPTH_TEST);
+    drawArrow(dt);
+    var m = Math.round(ED.s);
+    if (ED.map !== m) {
+      ED.map = m;
+      slopeMap($("#map"), SLOPE.o, m - (small ? 22 : 9), m + (small ? 34 : 26));
+    }
+    c.style.cursor = ED.hit || ED.at ? "pointer" : "";
+  }
+  function edKey(e) {
+    var b = e.target.closest && e.target.closest("button"),
+      d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 2], ArrowDown: [0, -2] }[e.key];
+    if (/^[1-7]$/.test(e.key)) return tool(e.key - 1);
+    if (d) {
+      e.preventDefault();
+      if (b) b.blur();
+      var a = ED.at || { x: 0, s: Math.round(ED.s / 2) * 2 + 4 };
+      ED.mouse = null;
+      ED.at = { x: Math.max(-9, Math.min(9, a.x + d[0])), s: Math.max(14, Math.min(SL - 6, a.s + d[1])) };
+      ED.hit = over(ED.at.x, ED.at.s);
+      if (ED.at.s > ED.go + 14 || ED.at.s < ED.go - 2) ED.go = ED.at.s - 6;
+    } else if (!b && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      act(ED.at, ED.hit);
+      if (ED.at) ED.hit = over(ED.at.x, ED.at.s);
+    } else if ((e.key === "Backspace" || e.key === "Delete") && ED.hit) {
+      e.preventDefault();
+      act(null, ED.hit);
+      ED.hit = null;
+    }
+  }
+  c.addEventListener("pointerdown", function (e) {
+    if (mode !== "build" || e.button) return;
+    ED.down = { x: e.clientX, y: e.clientY, s: ED.go, id: e.pointerId, moved: 0 };
+    c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener("pointermove", function (e) {
+    if (mode !== "build") return;
+    if (e.pointerType === "mouse") ED.mouse = [e.clientX, e.clientY];
+    var q = ED.down;
+    if (!q || q.id !== e.pointerId) return;
+    if (Math.abs(e.clientY - q.y) > 9 || Math.abs(e.clientX - q.x) > 12) q.moved = 1;
+    if (q.moved) ED.go = q.s + (e.clientY - q.y) / ch * (small ? 62 : 30);
+  });
+  c.addEventListener("pointerup", function (e) {
+    if (mode !== "build" || !ED.down) return;
+    var q = ED.down;
+    ED.down = null;
+    if (!q.moved) act(snap(under(e.clientX, e.clientY)), aim(e.clientX, e.clientY));
+  });
+  c.addEventListener("pointercancel", function () {
+    if (ED) ED.down = null;
+  });
+  c.addEventListener("pointerleave", function () {
+    if (ED && !ED.down) ED.mouse = ED.at = ED.hit = null;
+  });
+  c.addEventListener("wheel", function (e) {
+    if (mode !== "build") return;
+    e.preventDefault();
+    ED.go -= Math.max(-60, Math.min(60, e.deltaY)) * .09;
+  }, { passive: false });
+  (function () {
+    var held = 0, m = $("#map"), kit = $("#kit");
+    function to(e) {
+      var r = m.getBoundingClientRect();
+      ED.go = (e.clientX - r.left) / r.width * SL - 6;
+    }
+    m.onpointerdown = function (e) {
+      held = 1;
+      m.setPointerCapture(e.pointerId);
+      to(e);
+    };
+    m.onpointermove = function (e) {
+      if (held) to(e);
+    };
+    m.onpointerup = m.onpointercancel = function () {
+      held = 0;
+    };
+    KIND.forEach(function (K, i) {
+      var b = el("button");
+      b.append(el("canvas"));
+      b.title = K[1] + " (" + (i + 1) + ")";
+      b.setAttribute("aria-label", K[1]);
+      b.onclick = function () {
+        tool(i);
+        blip(560 + i * 45);
+      };
+      kit.append(b);
+    });
+    $("#ride").onclick = function () {
+      OWN = { o: SLOPE.o, best: SLOPE.best, from: "my-slope" };
+      go("slope-ride");
+    };
+    $("#send").onclick = function () {
+      share(
+        $("#send"),
+        "/#slope=" + slopeCode(SLOPE.o, SLOPE.best),
+        SLOPE.best ? "I built you a slope. Beat " + SLOPE.best + "." : "I built you a slope.",
+      );
+    };
+    /* both throw the slope away: the same button brings it back until the next change */
+    [["#mix", 700, shuffle], ["#wipe", 200, function () {
+      return [];
+    }]].forEach(function (q) {
+      $(q[0]).onclick = function () {
+        var back = ED.was && ED.was[0] === q[0] ? ED.was : null, old = [q[0], SLOPE.o, SLOPE.best];
+        SLOPE.o = back ? back[1] : q[2]();
+        ED.go = 14;
+        blip(q[1]);
+        changed();
+        if (back) {
+          SLOPE.best = back[2];
+          keepSlope();
+        } else if (old[1].length) {
+          ED.was = old;
+          $(q[0]).textContent = "Undo";
+        }
+      };
+    });
+  })();
+  /* a slope made by chance, but one that can be ridden */
+  function shuffle() {
+    var o = [], s = 22, n = 0;
+    function put(k, x, at) {
+      o.push({ k: k, x: Math.max(-9, Math.min(9, Math.round(x))), s: Math.round(at / 2) * 2 });
+    }
+    function die(a, b) {
+      return a + Math.random() * (b - a);
+    }
+    while (s < SL - 22) {
+      var r = n++ % 5, x = die(-5, 5);
+      if (r === 0) {
+        put(Math.random() < .3 ? 3 : 2, x, s);
+        put(0, x - 6, s + 4);
+        put(0, x + 6, s + 4);
+        s += 20;
+      } else if (r === 1) {
+        put(6, x, s);
+        put(6, x + die(-4, 4), s + 10);
+        s += 18;
+      } else if (r === 2) {
+        put(Math.random() < .5 ? 4 : 5, x, s);
+        put(1, x + (x > 0 ? -5 : 5), s + 4);
+        s += 20;
+      } else {
+        put(0, -8 + die(0, 3), s);
+        put(Math.random() < .3 ? 1 : 0, die(-2.5, 2.5), s + 4);
+        put(0, 8 - die(0, 3), s + 2);
+        s += 14;
+      }
+    }
+    return o;
+  }
+  /* a link in the clipboard, or the phone's own share sheet */
+  function share(b, path, text) {
+    var u = location.origin + path, was = b.textContent;
+    function said(s) {
+      b.textContent = s;
+      setTimeout(function () {
+        b.textContent = was;
+      }, 1800);
+    }
+    if (navigator.share && coarse) navigator.share({ title: "BASH", text: text, url: u }).catch(function () {});
+    else {
+      navigator.clipboard.writeText(u).then(function () {
+        said("Copied");
+      }, function () {
+        said("Copy failed");
+      });
+    }
+  }
+  /* a slope that came in a link */
+  VIEW["my-slope"] = function (b) {
+    var g = SGIFT,
+      cv = el("canvas", "map"),
+      ride = el("button", "go", "Ride it"),
+      keep = el("button", "go two", "Keep it"),
+      own = el("button", "go two", "Build mine"),
+      p = el("p");
+    slopeMap(cv, g.o);
+    cv.setAttribute("role", "img");
+    cv.setAttribute("aria-label", "The slope you were sent, from above");
+    ride.onclick = function () {
+      OWN = { o: g.o, best: g.best, from: location.hash.slice(1), gift: 1 };
+      go("slope-ride");
+    };
+    keep.onclick = function () {
+      SLOPE = { o: g.o, best: 0 };
+      keepSlope();
+      go("my-slope");
+    };
+    own.onclick = function () {
+      go("my-slope");
+    };
+    p.append(ride, keep, own);
+    b.append(cmd("open slope.gift"), para("Someone built you a slope." + (g.best ? " Their score to beat: " + g.best + "." : "")), cv);
+    if (localStorage.getItem("bash_slope")) b.append(para("Keeping it replaces the one you built."));
+    b.append(p);
+  };
+  /* over the line, on the board */
+  function arrive() {
+    var R = RUN, tot = SL + R.pts, was = OWN.best;
+    R.dead = R.done = 1;
+    R.end = SL;
+    for (var i = 0; i < 90; i++) {
+      R.spray.push([
+        R.x + (Math.random() - .5) * 5,
+        gy(R.x, R.d) + .3,
+        R.d + 1 + Math.random() * 4,
+        (Math.random() - .5) * .1,
+        .09 + Math.random() * .13,
+        R.v * .8,
+        1 + Math.random() * 2,
+      ]);
+    }
+    [523, 659, 784, 1047].forEach(function (f, i) {
+      setTimeout(function () {
+        blip(f);
+      }, i * 90);
+    });
+    if (!OWN.gift) {
+      credit("slope");
+      if (tot > SLOPE.best && !R.cheat) {
+        OWN.best = SLOPE.best = tot;
+        keepSlope();
+      }
+    }
+    $("#tip").hidden = $("#say").hidden = true;
+    hud();
+    result(R, OWN.gift && was ? (tot > was ? "You beat it" : "Finished") : was && tot > was ? "New best" : "Finished", [
+      tot + " points, all the way down.",
+      OWN.gift && was ? "Score to beat: " + was + "." : "",
+    ]);
+  }
+
+  /* ================= Save file: fifty things to find, one block each ================= */
+  var SAVED = {}, ITEMS = null, wasGold = 0;
+  try {
+    (JSON.parse(localStorage.getItem("bash_save")) || []).forEach(function (k) {
+      if (typeof k === "string") SAVED[k] = 1;
+    });
+  } catch (e) {}
+  if (MINE) SAVED.board = 1;
+  if (F[1][0].fixed) SAVED.fixed = 1;
+  /* secrets: what it is called once found, and the hint before that */
+  var SECRETS = [
+    ["letter", "Knocked a letter down", "Those letters are not glued to the ground."],
+    ["lamp", "Played with the light", "Somebody left a light on, up there."],
+    ["chair", "Hit the ski lift", "The ski lift is within range."],
+    ["mines", "Cleared the mines", "The minesweeper can be won."],
+    ["fixed", "Repaired the damaged file", "One of the files is broken. Do something."],
+    ["board", "Painted a board", "Every board here was painted by someone."],
+    ["slope", "Built a slope and rode it to the end", "Your own slope has a finish line."],
+    ["ghost", "Beat your ghost", "Somebody rides exactly like you. Go faster."],
+  ];
+  function items() {
+    if (ITEMS) return ITEMS;
+    ITEMS = [];
+    BOOK.forEach(function (g) {
+      g[2].forEach(function (k) {
+        ITEMS.push({
+          g: "trick",
+          n: k,
+          hint: "A trick to land in Drop in: " + k + ".",
+          has: function () {
+            return learnt[k];
+          },
+        });
+      });
+    });
+    function saved(g, id, n, hint) {
+      ITEMS.push({
+        g: g,
+        n: n,
+        hint: hint,
+        has: function () {
+          return SAVED[id];
+        },
+      });
+    }
+    CODE.forEach(function (k) {
+      saved("code", "code:" + k[0], "Cheat code: " + k[1], "A cheat code you have not used: " + k[1] + ".");
+    });
+    F[0].forEach(function (f) {
+      saved("file", "file:" + f.id, "Opened " + f.n, "Slot 1, a file you have not opened: " + f.n + ".");
+    });
+    [["dawn", "Dawn"], ["day", "Broad daylight"], ["dusk", "Sunset"], ["night", "Night"]].forEach(function (k) {
+      saved("sky", "sky:" + k[0], k[1] + " over the valley", "The valley follows the clock in Belgium. Not seen yet: " + k[1].toLowerCase() + ".");
+    });
+    SECRETS.forEach(function (k) {
+      saved("secret", k[0], k[1], k[2]);
+    });
+    return ITEMS;
+  }
+  function count() {
+    return items().filter(function (q) {
+      return q.has();
+    }).length;
+  }
+  function credit(id) {
+    if (SAVED[id]) return;
+    SAVED[id] = 1;
+    try {
+      localStorage.setItem("bash_save", JSON.stringify(Object.keys(SAVED)));
+    } catch (e) {}
+    var s = SECRETS.filter(function (k) {
+      return k[0] === id;
+    })[0];
+    if (s) toast(s[1]);
+    else if (count() === items().length) toast("");
+  }
+  var toastT = 0;
+  function toast(s) {
+    var n = count(), all = n === items().length, e = $("#toast");
+    e.textContent = "";
+    e.append(
+      K3.card(),
+      el("b", "", "Save file " + n * 100 / items().length + "%"),
+      el("span", "", all ? "That was all of it. Go look at the title." : s),
+    );
+    e.hidden = false;
+    clearTimeout(toastT);
+    toastT = setTimeout(function () {
+      e.hidden = true;
+    }, all ? 7000 : 3400);
+    [784, 1175].forEach(function (f, i) {
+      setTimeout(function () {
+        blip(f);
+      }, i * 90);
+    });
+    gild();
+  }
+  /* 100 %: everything that says BASH turns to gold */
+  function gold(r, g, b) {
+    var v = r * .3 + g * .59 + b * .11, R = [[0, .1, .05, .01], [.3, .47, .25, .04], [.55, .87, .56, .13], [.8, 1, .82, .35], [1, 1, .97, .8]], i = 0;
+    while (i < 3 && v > R[i + 1][0]) i++;
+    var u = Math.max(0, Math.min(1, (v - R[i][0]) / (R[i + 1][0] - R[i][0])));
+    return [1, 2, 3].map(function (k) {
+      return R[i][k] + (R[i + 1][k] - R[i][k]) * u;
+    });
+  }
+  function gild() {
+    if (wasGold || count() < items().length) return;
+    wasGold = 1;
+    LT.forEach(function (l, i) {
+      var a = l.d.slice();
+      for (var j = 0; j < a.length; j += 9) {
+        var k = gold(a[j + 3], a[j + 4], a[j + 5]);
+        a[j + 3] = k[0];
+        a[j + 4] = k[1];
+        a[j + 5] = k[2];
+      }
+      gl.deleteBuffer(l.g.b);
+      l.g = buf(a);
+      setTimeout(function () {
+        kick(l, .09);
+      }, i * 90);
+    });
+    var cv = $("#home canvas"), x = cv.getContext("2d"), im = x.getImageData(0, 0, cv.width, cv.height), d = im.data;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i] > 250 && d[i + 1] > 250) continue;
+      var k = gold(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
+      for (var j = 0; j < 3; j++) d[i + j] = k[j] * 255;
+    }
+    x.putImageData(im, 0, 0);
+  }
+  /* 8 by 8 pictures, one for each family */
+  var GLYPH = {
+    trick: ["......11", ".....112", "....112.", "...112..", "..112...", ".112....", "112.....", "12......"],
+    code: ["...11...", "...11...", "...22...", "112..211", "112..211", "...22...", "...11...", "...11..."],
+    file: [".11111..", ".1...11.", ".1....1.", ".1.22.1.", ".1....1.", ".1.22.1.", ".1....1.", ".111111."],
+    sky: ["...11...", "........", "..1111..", ".112211.", "11222211", "........", "22222222", ".222222."],
+    secret: ["..1111..", ".11..11.", ".....11.", "....11..", "...11...", "...22...", "........", "...22..."],
+  };
+  var TINT = {
+    trick: ["#0f3350", "#8fd3ff"],
+    code: ["#4a3408", "#ffc94d"],
+    file: ["#2b3440", "#e6eef5"],
+    sky: ["#4d2513", "#ff9d5c"],
+    secret: ["#4a1220", "#ff6b7d"],
+  };
+  VIEW.save = function (b) {
+    var g = el("div", "blocks"), what = el("p", "what"), n = count(), N = items().length, top = el("p", "pct");
+    top.append(el("b", "", n * 100 / N + "%"), " " + n + " of " + N + " blocks");
+    function tell(q) {
+      what.textContent = q
+        ? (q.has() ? q.n + "." : q.hint)
+        : n === N
+        ? "Nothing left to find. BASH is gold now."
+        : "Each block is something to find on this site. At 100%, BASH changes.";
+    }
+    items().forEach(function (q) {
+      var k = el("button"), cv = el("canvas"), x = cv.getContext("2d"), has = q.has();
+      cv.width = cv.height = 12;
+      if (has) {
+        x.fillStyle = TINT[q.g][0];
+        x.fillRect(0, 0, 12, 12);
+        GLYPH[q.g].forEach(function (r, j) {
+          for (var i = 0; i < 8; i++) {
+            if (r[i] === ".") continue;
+            x.globalAlpha = r[i] === "2" ? .55 : 1;
+            x.fillStyle = TINT[q.g][1];
+            x.fillRect(i + 2, j + 2, 1, 1);
+          }
+        });
+      }
+      k.className = has ? "has" : "";
+      k.setAttribute("aria-label", has ? q.n : "Empty block. " + q.hint);
+      k.append(cv);
+      k.onmouseenter = k.onfocus = k.onclick = function () {
+        tell(q);
+      };
+      g.append(k);
+    });
+    g.onmouseleave = function () {
+      tell();
+    };
+    tell();
+    b.append(cmd("cat save.dat"), top, g, what);
+  };
+  (function () {
+    /* the blocks can be walked with the arrows */
+    $("#file").addEventListener("keydown", function (e) {
+      var g = e.target.closest(".blocks"), d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 10, ArrowUp: -10 }[e.key];
+      if (!g || !d) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var n = g.children[[].indexOf.call(g.children, e.target) + d];
+      if (n) n.focus();
+    });
+  })();
+
+  gild();
 
   /* ================= boot: the star, drawn in one stroke, then the picture comes in ================= */
   var BAYER = [
@@ -2911,6 +3804,11 @@
     palette(dt);
     if (mode === "run") {
       runFrame(dt, t);
+      requestAnimationFrame(frame);
+      return;
+    }
+    if (mode === "build") {
+      edFrame(dt, t);
       requestAnimationFrame(frame);
       return;
     }

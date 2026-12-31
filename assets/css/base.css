@@ -25,6 +25,7 @@ body {
 body {
   font: 20px/1.45 var(--font);
   -webkit-font-smoothing: none;
+  font-variant-ligatures: none;
 }
 button {
   font: inherit;

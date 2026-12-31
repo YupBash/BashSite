@@ -59,12 +59,19 @@ describe("drop in", { concurrency: 5 }, () => {
 
   it("rail: ride on, turn, come off clean", async () => {
     const p = await ride();
-    await p.evaluate(() => { const R = empty(); R.obs.push({ k: "rail0", x: R.x, s: R.d + 7, y: 1, top: 1, z: 1, r: 0, b: 0, len: 10 }); });
-    await p.waitForFunction(() => BASH.run().rail && BASH.run().rd > 1.5);
-    await p.keyboard.down("ArrowRight");
-    await p.waitForFunction(() => !BASH.run().rail);
-    await p.waitForFunction(() => !BASH.run().air);
-    await p.keyboard.up("ArrowRight");
+    /* in the page, so that a slow computer cannot press the key after the end of the rail */
+    await p.evaluate(() => new Promise((done) => {
+      const R = empty();
+      let on = false;
+      R.obs.push({ k: "rail0", x: R.x, s: R.d + 7, y: 1, top: 1, z: 1, r: 0, b: 0, len: 10 });
+      const id = setInterval(() => {
+        if (!on && R.rail && R.rd > 1.5) { on = true; K("keydown", "ArrowRight"); }
+        if (!on || R.rail || R.air) return;
+        clearInterval(id);
+        K("keyup", "ArrowRight");
+        done();
+      }, 8);
+    }));
     assert.match(await p.evaluate(() => say()), /Boardslide/);
   });
 

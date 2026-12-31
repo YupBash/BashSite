@@ -83,9 +83,18 @@
     <h2></h2>
     <div id="res"></div>
     <div id="book" hidden></div>
-    <div class="acts"><button id="again" class="go">Ride again</button><button id="race" class="go two" hidden>Race my ghost</button><button id="bookb" class="go two">Trick book</button></div>
+    <div class="acts"><button id="again" class="go">Ride again</button><button id="race" class="go two" hidden>Race my ghost</button><button id="edit" class="go two" hidden>Edit slope</button><button id="bookb" class="go two">Trick book</button></div>
   </div>
 </div>
+
+<section id="build" class="panel" aria-label="My slope" hidden>
+  <h2><i>~/</i>my-slope</h2>
+  <canvas id="map" class="map" width="300" height="25"></canvas>
+  <div id="kit" role="group" aria-label="What to place"></div>
+  <div class="do"><button id="ride" class="go">Ride it</button><button id="send" class="go two">Share</button><button id="mix" class="go two">Random</button><button id="wipe" class="go two">Clear</button></div>
+  <p id="how"></p><p id="many"></p>
+</section>
+<div id="toast" role="status" hidden></div>
 
 <footer id="keys">
   <span class="hint"></span>

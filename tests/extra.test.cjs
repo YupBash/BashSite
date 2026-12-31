@@ -68,7 +68,7 @@ describe("extras", { concurrency: 5 }, () => {
     assert.equal(hash(q), "#my-board");
     assert.deepEqual((await p.problems()).concat(await q.problems()), []);
     const w = await s.open("/#board=zzz");
-    assert.equal(await w.locator("#files button").count(), 5);
+    assert.equal(await w.locator("#files button").count(), 7);
   });
 
   it("cheat codes: typed on the title, listed in Slot 2, no score with moon gravity", async () => {

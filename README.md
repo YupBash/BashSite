@@ -32,6 +32,14 @@ Pas de template, pas de framework, pas de build : du HTML, du CSS et du JavaScri
 <td><b>Slot 2, Drop in</b> : une descente en snowboard avec 24 figures à collectionner.</td>
 <td><b>La vallée suit l'heure belge</b> : aube, jour, coucher de soleil, nuit.</td>
 </tr>
+<tr>
+<td><img src="docs/readme/slope.jpg" alt="L'atelier : une piste enneigée avec des tremplins, et les objets à poser"></td>
+<td><img src="docs/readme/save.jpg" alt="La sauvegarde, avec ses cinquante blocs"></td>
+</tr>
+<tr>
+<td><b>My slope</b> : pose sapins, rails et tremplins sur la montagne, descends ta piste, envoie-la par un lien.</td>
+<td><b>Save file</b> : 50 choses à trouver sur le site. À 100 %, BASH change.</td>
+</tr>
 </table>
 
 Slot 2 contient aussi **My board**, où tu dessines ta planche en pixels avant de descendre avec (10 modèles, dont 6 à débloquer avec des figures) ou de l'envoyer à quelqu'un par un simple lien, la liste des **cheat codes**, un démineur, et un fichier abîmé que personne n'a réussi à réparer.
@@ -50,6 +58,16 @@ Sur l'écran titre, un clic lance une boule de neige. Trois sur la même lettre 
 | Rail | Monter dessus, puis les flèches | Garder un côté ou swipe vers le bas |
 
 À partir de 150 m, une avalanche te suit : les figures la repoussent, traîner la rapproche. Les figures enchaînées se multiplient jusqu'à x5. Après une chute, « Race my ghost » relance la même piste avec ta meilleure descente devant toi. Le record, le fantôme et le carnet de figures restent dans ton navigateur.
+
+### My slope, les commandes
+
+| | Clavier et souris | Téléphone |
+|---|---|---|
+| Choisir un objet | Clic, ou les touches 1 à 7 | Toucher |
+| Poser, ou enlever ce qui est là | Clic, ou flèches puis Entrée | Toucher la neige ou l'objet |
+| Avancer sur la piste | Molette, glisser, ou la carte | Glisser, ou la carte |
+
+La piste fait 300 m et accepte 120 objets. Elle tient entièrement dans le lien, à deux octets par objet : rien n'est envoyé à un serveur.
 
 <details>
 <summary>Spoiler : ce qu'il y a dans le fichier abîmé</summary>
@@ -79,7 +97,7 @@ faq/, socials/          anciennes adresses, redirigées vers l'accueil
 assets/css/base.css     couleurs, police, fenêtres, boutons (toutes les pages)
 assets/css/*.css        une feuille par page
 assets/js/models.js     les objets 3D
-assets/js/home.js       le menu, la vallée, la descente, la planche, le démineur
+assets/js/home.js       le menu, la vallée, la descente, la planche, la piste, la sauvegarde, le démineur
 assets/js/cases.js      le simulateur : les règles, puis les écrans
 assets/js/crates.js     les caisses et les objets 3D du simulateur
 assets/js/scene.js      l'image WebGL du simulateur
