@@ -620,43 +620,34 @@ dd {
   margin-left: 0;
 }
 
-/* ---- by day the picture is bright: text gets its own dark box ---- */
-.bright #start,
-.bright #title p,
+/* ---- by day the picture is pale: black text with a rim of snow. The top bar stays white, on the blue sky ---- */
+.bright {
+  --rim: rgba(232,243,252,.75);
+  --lit: 1px 0 0 var(--rim),-1px 0 0 var(--rim),0 1px 0 var(--rim),0 -1px 0 var(--rim);
+}
+.bright #title,
+.bright #info,
 .bright #info h2,
-.bright #info p,
-.bright .hint:not(:empty),
+.bright #keys,
 .bright #keys button,
-.bright .slots button,
-.bright #tip,
-.bright #best:not(:empty) {
-  background: var(--bg);
-  text-shadow: none;
-}
-.bright #title p {
-  display: table;
-  margin-left: auto;
-  margin-right: auto;
-  padding: 2px 12px;
-}
-.bright #info h2 {
-  display: table;
-  padding: 2px 12px 4px;
-}
-.bright #info p {
-  display: table;
-  padding: 2px 12px;
-}
-.bright .hint:not(:empty),
-.bright #keys button,
-.bright #best:not(:empty) {
-  padding: 2px 10px;
+.bright #cheat,
+.bright #hud,
+.bright #hud span,
+.bright #hud #say span {
+  color: var(--bg)!important;
+  text-shadow: var(--lit);
 }
 .bright .slots button {
-  padding: 6px 12px;
+  color: #fff!important;
 }
-.bright #tip {
-  padding: 2px 12px;
+.bright #start:hover,
+.bright #start:focus-visible,
+.bright #keys button:hover,
+.bright #cheat.on,
+.bright #hud .on,
+.bright #hud #gh,
+.bright #say b {
+  color: var(--deep)!important;
 }
 
 /* ---- start-up and old TV ---- */
@@ -767,15 +758,6 @@ dd {
     animation: none;
   }
 }
-.bright #say b,
-.bright #hud #say span {
-  display: table;
-  margin-left: auto;
-  margin-right: auto;
-  padding: 2px 12px;
-  background: var(--bg);
-  text-shadow: none;
-}
 @media (max-width:760px) and (orientation:portrait),(max-aspect-ratio:19/20) {
   #say b {
     font-size: 30px;
@@ -819,19 +801,32 @@ dd {
 #hud #av.hot {
   color: #ff7a84;
 }
-.bright #av:not(:empty) {
-  display: table!important;
-  margin: 4px auto 0;
-  padding: 2px 10px;
-  background: var(--bg);
-  text-shadow: none;
+.bright #hud #av.hot {
+  color: #a3182b!important;
 }
 
-.near #keys button,
-.near #tip {
-  background: var(--bg);
-  text-shadow: none;
-  padding: 2px 10px;
+/* at night the avalanche is pale and the slope is dark: white text with a dark rim reads on both */
+.near:not(.bright) #keys button,
+.near:not(.bright) #tip {
+  text-shadow: 2px 0 0 var(--bg),-2px 0 0 var(--bg),0 2px 0 var(--bg),0 -2px 0 var(--bg),2px 2px 0 var(--bg);
+}
+
+/* ---- ten snowballs on a mountain ---- */
+#bury {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  z-index: 12;
+}
+#keys {
+  transition: opacity .3s steps(5);
+}
+.buried #title,
+.buried #keys {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ---- my board ---- */
@@ -901,9 +896,6 @@ dd {
   }
   .decks button {
     font-size: 15px;
-  }
-  .bright #av:not(:empty) {
-    margin-right: 0;
   }
   .acts {
     grid-auto-columns: 1fr;

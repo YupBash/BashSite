@@ -118,8 +118,8 @@ var K3 = {};
       }
       return o;
     };
-    /* bevelled extrusion, with holes: C[0] is the outline, the rest are holes */
-    o.bev = function (C, z0, z1, b, face, side, edge) {
+    /* bevelled extrusion, with holes: C[0] is the outline, the rest are holes. open: no back */
+    o.bev = function (C, z0, z1, b, face, side, edge, open) {
       C = C.map(function (P, i) {
         return (area(P) > 0) === (i === 0) ? P : P.slice().reverse();
       });
@@ -132,7 +132,7 @@ var K3 = {};
         var A = J[t[0]], B = J[t[1]], D = J[t[2]];
         o.tri([A[0], A[1], z1], [B[0], B[1], z1], [D[0], D[1], z1], face);
       });
-      ear(K).forEach(function (t) {
+      if (!open) ear(K).forEach(function (t) {
         var A = K[t[0]], B = K[t[1]], D = K[t[2]];
         o.tri([D[0], D[1], z0], [B[0], B[1], z0], [A[0], A[1], z0], side);
       });
@@ -440,6 +440,47 @@ var K3 = {};
       m: Mo().box(x, y, z + .05, r * 1.6, r * .3, .03, "#8fd3ff").box(x, y, z + .05, r * .3, r * 1.6, .03, "#8fd3ff"),
     };
   }
+  /* outlines of the app logos (Instagram, Discord) */
+  function ring(x, y, r, n) {
+    var P = [];
+    for (var i = 0; i < n; i++) P.push([x + Math.cos(i / n * 6.2832) * r, y + Math.sin(i / n * 6.2832) * r]);
+    return P;
+  }
+  /* a square 2h wide with corners of radius r, a few points along each side */
+  function soft(h, r) {
+    var P = [], k = h - r;
+    [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(function (c, q) {
+      for (var i = 0; i <= 4; i++) {
+        var a = (q + i / 4) * Math.PI / 2;
+        P.push([c[0] * k + Math.cos(a) * r, c[1] * k + Math.sin(a) * r]);
+      }
+      var u = [[-1, 0], [0, -1], [1, 0], [0, 1]][q], z = P[P.length - 1];
+      for (i = 1; i < 4; i++) P.push([z[0] + u[0] * k * i / 2, z[1] + u[1] * k * i / 2]);
+    });
+    return P;
+  }
+  /* a drawing cut out of a plate: white on both faces, the colour of the brand on the edge.
+     C[0] is the outline, the rest are holes one can see through. The two halves overlap a little, so no crack shows */
+  function sign(o, C, d, edge) {
+    function flip(p) {
+      return [-p[0], p[1]];
+    }
+    var back = Mo().bev(
+      C.map(function (P) {
+        return P.map(flip);
+      }),
+      -.04,
+      d,
+      .014,
+      "#ffffff",
+      function (p) {
+        return edge(flip(p));
+      },
+      "#ffffff",
+      1,
+    );
+    return o.bev(C, -.04, d, .014, "#ffffff", edge, "#ffffff", 1).put(back, 0, 0, 0, 1, Math.PI);
+  }
   K3.files = [[
     {
       id: "about",
@@ -607,45 +648,69 @@ var K3 = {};
       n: "Instagram",
       t: "@yupbash",
       parts: [{
-        m: Mo().box(0, -.05, 0, 1.3, .96, .42, "#c92f7e", "#e1408f").box(0, .49, 0, 1.3, .14, .42, "#f08a3c").box(
-          -.38,
-          .62,
-          0,
-          .3,
-          .13,
-          .3,
-          "#2a2e3c",
-        ).drum(0, -.08, .4, .2, .34, 10, "#d9dce6").drum(0, -.08, .29, .34, .42, 10, "#22252f", "#3c57c9").box(
-          .47,
-          .3,
-          .22,
-          .17,
-          .12,
-          .04,
-          "#fff6cf",
-        ),
+        /* the Instagram mark: the white camera alone, its edge going from yellow to purple */
+        m: (function () {
+          var INK = ["#ffd166", "#fa7e1e", "#e1306c", "#a033b8", "#5b51d8"],
+            fade = function (p) {
+              var t = Math.max(0, Math.min(3.99, (p[0] + p[1] + 1.25) * 1.6)), i = t | 0;
+              return mixc(INK[i], INK[i + 1], t - i);
+            },
+            o = sign(Mo(), [soft(.76, .24), soft(.6, .13)], .1, fade);
+          sign(o, [ring(0, 0, .39, 20), ring(0, 0, .235, 16)], .1, fade);
+          return sign(o, [ring(.4, .4, .09, 10)], .1, fade);
+        })(),
       }],
     },
     {
       id: "discord",
       n: "Discord",
       t: "Come say hi.",
+      s: .86,
       parts: [{
-        m: Mo().ex(
-          [[-.75, .25], [-.52, .55], [.52, .55], [.75, .25], [.86, -.5], [.6, -.62], [.36, -.22], [-.36, -.22], [-.6, -.62], [-.86, -.5]],
-          -.17,
-          .17,
-          "#4350d6",
-          "#5865f2",
-        ).box(-.42, .2, .19, .3, .1, .05, "#eef0ff").box(-.42, .2, .19, .1, .3, .05, "#eef0ff").drum(.36, .12, .08, .17, .23, 6, "#ffd34d").drum(
-          .53,
-          .26,
-          .08,
-          .17,
-          .23,
-          6,
-          "#ff5468",
-        ).drum(-.16, -.05, .12, .17, .3, 8, "#23284f").drum(.16, -.05, .12, .17, .3, 8, "#23284f"),
+        /* the Discord mark: the white face alone, one sees through its eyes */
+        m: (function () {
+          var face = [
+              [0.693, 0.636],
+              [0.491, 0.713],
+              [0.285, 0.762],
+              [0.229, 0.655],
+              [0.001, 0.672],
+              [-0.227, 0.655],
+              [-0.284, 0.762],
+              [-0.501, 0.71],
+              [-0.697, 0.633],
+              [-0.849, 0.362],
+              [-0.949, 0.081],
+              [-0.996, -0.208],
+              [-0.991, -0.507],
+              [-0.748, -0.658],
+              [-0.487, -0.762],
+              [-0.389, -0.61],
+              [-0.384, -0.585],
+              [-0.542, -0.508],
+              [-0.506, -0.474],
+              [-0.257, -0.558],
+              [-0.001, -0.587],
+              [0.255, -0.558],
+              [0.505, -0.474],
+              [0.541, -0.508],
+              [0.379, -0.588],
+              [0.485, -0.762],
+              [0.747, -0.659],
+              [0.99, -0.508],
+              [0.996, -0.209],
+              [0.948, 0.086],
+              [0.847, 0.367],
+            ],
+            eye = function (x) {
+              return ring(0, 0, .19, 14).map(function (p) {
+                return [x + p[0] * .95, p[1] * 1.06 - .066];
+              });
+            };
+          return sign(Mo(), [face, eye(-.332), eye(.332)], .12, function () {
+            return hx("#5865f2");
+          });
+        })(),
       }],
     },
     {

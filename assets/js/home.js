@@ -455,7 +455,7 @@
     return false;
   }
   function toss(e) {
-    if (balls.length > 6) return;
+    if (balls.length > 6 || AV) return;
     var x = (e.clientX / cw * 2 - 1) * W / H / FO,
       y = (1 - e.clientY / ch * 2) / FO,
       cp = Math.cos(cam.p),
@@ -475,7 +475,7 @@
     LT.forEach(function (l) {
       if (!hit && l.hits < 3 && l.f < .2 && solid(l, p[0] - l.x, p[1] + .12 - l.y)) hit = { l: l, p: p, k: "letter" };
     });
-    for (s = 2; !hit && s < 48; s += .2) {
+    for (s = 2; !hit && s < 78; s += .2) {
       p = at(s);
       chairs.forEach(function (q, i) {
         if (!hit && Math.hypot(p[0] - q[0], p[1] - q[1] + .4, p[2] - q[2]) < .62) hit = { c: i, p: p, k: "chair" };
@@ -490,7 +490,8 @@
           return h > 0 && h < 1 && Math.hypot(p[0] - q[0], p[2] - q[2]) < .72 * q[3] * (1 - h);
         })
       ) hit = { p: p, k: "tree" };
-      else if (p[2] < -29 || p[1] < g) hit = { p: [p[0], Math.max(p[1], g), p[2]], k: p[2] < -29 ? "sky" : "snow" };
+      else if (p[1] < g) hit = { p: [p[0], g, p[2]], k: p[2] < -16 && g > 1.5 ? "peak" : "snow" };
+      else if (p[2] < -56) break;
     }
     if (!hit) hit = { p: at(48), k: "sky" };
     hit.o = [cam.x + .7, cam.y - .95, cam.z - 1.6];
@@ -498,6 +499,10 @@
     hit.u = 0;
     balls.push(hit);
     tossed = performance.now();
+    /* nobody gets up while snowballs are flying */
+    LT.forEach(function (l) {
+      l.dn = 0;
+    });
     blip(240);
   }
   function smack(b) {
@@ -518,9 +523,13 @@
         })
       ) {
         rude = 1;
-        line.textContent = "ok, rude.";
+        LT.forEach(function (o) {
+          o.dn = 0;
+        });
+        mutter("ok, rude.");
       }
-    } else if (b.k !== "sky") {
+    } else if (b.k === "peak") loosen(p);
+    else if (b.k !== "sky") {
       poof(p, b.k === "tree" ? 34 : 24, b.k === "tree" ? .09 : .07, p[1] - 1.2);
       if (b.k === "hut") {
         lamp = !lamp;
@@ -533,7 +542,7 @@
     }
     blip(b.k === "hut" ? 700 : 150 + Math.random() * 60);
   }
-  /* three hits and a letter goes over; it gets back up by itself */
+  /* three hits and a letter goes over; seven seconds after the last snowball they get back up, one after the other */
   function fall(l, dt) {
     if (l.hits > 2) {
       l.fv += .0042 * dt;
@@ -541,31 +550,249 @@
       if (l.f > 1.5) {
         l.f = 1.5;
         if (l.fv > .03) {
-          for (var i = 0; i < 5; i++) poof([l.x + (i / 4 - .5) * l.w, .1, -1.4 - Math.random()], 9, .07, -.15);
+          for (var i = 0; i < 5; i++) poof([l.x + (i / 4 - .5) * l.w, .1, (l.fw ? 1 : -1) * (1.4 + Math.random())], 9, .07, -.15);
           blip(95);
         }
         l.fv = l.fv > .03 ? -l.fv * .25 : 0;
       }
       l.dn += dt;
-      if (l.dn > (rude ? 130 : 420)) {
+      if (l.dn > 420 + LT.indexOf(l) * 16) {
+        l.hits = l.dn = 0;
+        l.sp = [];
         if (rude) {
-          LT.forEach(function (o) {
-            o.hits = o.dn = 0;
-            o.sp = [];
-          });
           rude = 0;
-          setTimeout(function () {
-            line.textContent = lineWas;
-          }, 1500);
-        } else {
-          l.hits = l.dn = 0;
-          l.sp = [];
+          mutter(lineWas);
         }
       }
     } else {
       l.fv += (-l.f * .02 - l.fv * .19) * dt;
       l.f += l.fv * dt;
     }
+  }
+  /* ================= ten snowballs on a mountain and it all comes down =================
+     T counts the frames: the slide runs to the camera, buries it, slips off the glass,
+     then the letters jump out of the snow one by one */
+  var AV = null, peakHits = 0, quake = 0, lineT = 0, AT = { hit: 165, full: 215, clear: 250, jump: 300 };
+  function mutter(s, ms) {
+    line.textContent = s;
+    clearTimeout(lineT);
+    if (ms) {
+      lineT = setTimeout(function () {
+        line.textContent = rude ? "ok, rude." : lineWas;
+      }, ms);
+    }
+  }
+  function standUp() {
+    LT.forEach(function (l) {
+      l.hits = l.dn = 0;
+      l.sp = [];
+    });
+    if (rude) mutter(lineWas);
+    rude = 0;
+  }
+  function loosen(p) {
+    peakHits++;
+    poof([p[0], p[1] + .5, p[2] + 1], 34, .2, p[1] - 2);
+    wbits.slice(-34).forEach(function (w) {
+      w[5] *= 3;
+    });
+    if (peakHits === 5) {
+      quake = .5;
+      rumble(1, .12);
+      mutter("did you hear that?", 2600);
+    } else if (peakHits === 8) {
+      quake = 1;
+      rumble(1.6, .2);
+      mutter("maybe stop.", 2600);
+    } else if (peakHits > 9) slide(p);
+  }
+  function rumble(s, v) {
+    if (!snd || !ac) return;
+    var n = ac.sampleRate * s | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), o = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime;
+    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    o.buffer = b;
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(90, t);
+    f.frequency.linearRampToValueAtTime(420, t + s * .75);
+    f.frequency.linearRampToValueAtTime(60, t + s);
+    g.gain.setValueAtTime(.001, t);
+    g.gain.linearRampToValueAtTime(v, t + s * .75);
+    g.gain.linearRampToValueAtTime(.001, t + s);
+    o.connect(f);
+    f.connect(g);
+    g.connect(ac.destination);
+    o.start(t);
+  }
+  function slide(p) {
+    peakHits = 0;
+    AV = { T: reduced ? AT.hit : 0, p: p, lumps: [], dust: [], splats: [], done: 0, lamp: lamp };
+    var i, x, y, c = $("#bury"), w = c.width = W, h = c.height = H, G = Math.max(9, H / 17), r = Math.random;
+    if (!reduced) {
+      for (i = 0; i < 96; i++) AV.lumps.push([r() * .62, (r() - .5) * 17, .3 + r() * .75, r() * 6, .7 + r() * .7]);
+    }
+    /* what lands on the glass: one lump per cell, the lowest first, so that no hole is left */
+    for (y = G / 2; y < h + G; y += G) {
+      for (x = G / 2; x < w + G; x += G) {
+        AV.splats.push([x + (r() - .5) * G, y + (r() - .5) * G, G * (.85 + r() * r() * 1.5), (1 - y / h) * .4 + r() * .6, r() * 2 | 0]);
+      }
+    }
+    AV.splats.sort(function (a, b) {
+      return a[3] - b[3];
+    });
+    c.hidden = false;
+    c.style.opacity = reduced ? 0 : 1;
+    rumble(3.6, .5);
+    mutter("oh no.");
+  }
+  function snowTone(k) {
+    return "rgb(" + [[240, 247, 253], [221, 234, 245], [199, 217, 233], [174, 197, 219]][k].map(function (v, i) {
+      return Math.round(v * Math.min(1, PAL.w[i] * .8 + .2));
+    }) + ")";
+  }
+  /* one lump on the glass, cut in facets like everything else here, lit from the top left */
+  function lump(x, X, Y, r, k) {
+    var P = [], n = 7, i, a0 = Math.random() * 6;
+    for (i = 0; i < n; i++) {
+      var a = a0 + i / n * 6.2832, q = r * (.82 + Math.random() * .36);
+      P.push([X + Math.cos(a) * q, Y + Math.sin(a) * q]);
+    }
+    function fill(Q, c) {
+      x.fillStyle = x.strokeStyle = snowTone(c);
+      x.beginPath();
+      Q.forEach(function (p, i) {
+        x[i ? "lineTo" : "moveTo"](p[0], p[1]);
+      });
+      x.closePath();
+      x.fill();
+      x.stroke();
+    }
+    fill(P, 2);
+    var T = P.map(function (p) {
+      return [X - r * .12 + (p[0] - X) * .48, Y - r * .16 + (p[1] - Y) * .48];
+    });
+    P.forEach(function (p, i) {
+      var q = P[(i + 1) % n], l = ((p[0] + q[0]) / 2 - X) * .55 + ((p[1] + q[1]) / 2 - Y) * .85;
+      fill([p, q, T[(i + 1) % n], T[i]], l < -r * .45 ? 0 : l < r * .2 ? 1 : l < r * .62 ? 2 : 3);
+    });
+    fill(T, k);
+  }
+  /* the world under the snow: letters gone, light out, lift shaken */
+  function wreck() {
+    LT.forEach(function (l, i) {
+      l.hits = l.dn = l.f = l.fv = l.r = l.rv = l.v = l.cap = 0;
+      l.fw = 0;
+      l.sp = [];
+      if (reduced) return;
+      l.y = -3.4;
+      l.wait = AT.jump - AT.full + i * 17;
+    });
+    rude = 0;
+    balls = [];
+    wbits = [];
+    lamp = 0;
+    body.classList.add("buried");
+    mutter(lineWas);
+  }
+  function avEnd() {
+    if (!AV) return;
+    if (AV.T < AT.full) wreck();
+    LT.forEach(function (l) {
+      if (l.wait) l.wait = l.y = 0;
+    });
+    lamp = AV.lamp;
+    AV = null;
+    quake = 0;
+    $("#bury").hidden = true;
+    body.classList.remove("buried");
+  }
+  function drawSlide(dt, view) {
+    var c = $("#bury"), x = c.getContext("2d"), T0 = AV.T, T = AV.T += dt, w = c.width, h = c.height, i;
+    if (T < AT.hit + 20 && !reduced) {
+      var u = Math.pow(T / AT.hit, 1.8), front = -99, zc = cam.z + 1.5;
+      quake = Math.max(quake, .35 + u * 1.5);
+      gl.useProgram(M.p);
+      gl.uniform1f(M.u("fg"), 1);
+      AV.lumps.forEach(function (l) {
+        var k = Math.min(1.1, u * 1.36 - l[0]);
+        if (k <= 0) return;
+        var z = AV.p[2] + (zc - AV.p[2]) * k, X = AV.p[0] + (cam.x + l[1] - AV.p[0]) * Math.pow(k, .75), a = T * .13 * l[4] + l[3], s = l[2] * (.75 + k * .75);
+        if (z > front) front = z;
+        if (z > cam.z - 3.6 - s) return;
+        var y = Math.max(K3.ht(X, z), -.4) + s * .4 + Math.abs(Math.sin(a * 1.3)) * .5;
+        mesh(SNB, mul(tr(X, y, z), mul(mul(rx(a), rz(l[3])), sxyz(s * 1.1, s * .85, s))), .95, .5);
+        if (Math.random() < .8 * dt && AV.dust.length < 420) {
+          AV.dust.push([X + (Math.random() - .5) * 2, y + Math.random() * .8, z - Math.random() * 2, .012 + Math.random() * .04, 2.5 + Math.random() * 3.5, 1]);
+        }
+      });
+      gl.uniform1f(M.u("fg"), 0);
+      /* it takes everything on its way */
+      if (front > -6) lamp = 0;
+      chairs.forEach(function (q) {
+        if (front > q[2] && front < q[2] + 6) q[4] += .012 * dt;
+      });
+      LT.forEach(function (l, i) {
+        if (front < -1.2 + i % 2 * .9 || l.hits > 2) return;
+        kick(l, .05);
+        l.hits = 3;
+        l.fw = 1;
+        l.fv = .05;
+      });
+    }
+    var o = [];
+    for (i = AV.dust.length; i--;) {
+      var d = AV.dust[i];
+      d[1] += d[3] * dt;
+      d[2] += .05 * dt;
+      d[5] -= .017 * dt;
+      if (d[5] <= 0) AV.dust.splice(i, 1);
+      else if (d[2] < cam.z - 4.5) o.push(d[0], d[1], d[2], d[4] * Math.sqrt(d[5]));
+    }
+    points(
+      o,
+      view,
+      H * .07,
+      PAL.w.map(function (v, i) {
+        return [.9, .95, 1][i] * Math.min(1, v * .75 + .1);
+      }),
+    );
+    if (reduced) c.style.opacity = T < AT.full ? Math.min(1, (T - AT.hit) / 25) : Math.max(0, 1 - (T - AT.clear) / 40);
+    /* the glass fills up */
+    if (T > AT.hit - 24 && T0 < AT.full) {
+      var v = reduced ? 2 : (T - AT.hit + 24) / 62;
+      while (AV.done < AV.splats.length && AV.splats[AV.done][3] < v) {
+        var s = AV.splats[AV.done++], r = s[2];
+        lump(x, s[0], s[1], r, s[4]);
+      }
+      if (T >= AT.full) {
+        /* any hole left is closed from behind */
+        x.globalCompositeOperation = "destination-over";
+        x.fillStyle = snowTone(1);
+        x.fillRect(0, 0, w, h);
+        x.globalCompositeOperation = "source-over";
+        wreck();
+        AV.all = document.createElement("canvas");
+        AV.all.width = w;
+        AV.all.height = h;
+        AV.all.getContext("2d").drawImage(c, 0, 0);
+        AV.cols = [];
+        for (i = 0; i < w; i += 3) AV.cols.push(Math.sin(i * .035 + 1) * 8 + Math.sin(i * .11) * 3.5 + Math.random() * 2.5);
+      }
+    }
+    /* and slips off, in strips */
+    if (T > AT.clear && !reduced && !c.hidden) {
+      var left = 0;
+      x.clearRect(0, 0, w, h);
+      AV.cols.forEach(function (q, n) {
+        var k = Math.max(0, T - AT.clear - 14 - q), y = k * k * .045 + Math.min(1, (T - AT.clear) / 14) * 3 | 0;
+        if (y >= h) return;
+        left = 1;
+        x.drawImage(AV.all, n * 3, 0, 3, h, n * 3, y, 3, h);
+        x.fillStyle = snowTone(0);
+        x.fillRect(n * 3, y, 3, 2);
+      });
+      if (!left) c.hidden = true;
+    }
+    if (T > AT.jump + 90 || reduced && T > AT.clear + 40) avEnd();
   }
   function sxyz(x, y, z) {
     return [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1];
@@ -719,6 +946,10 @@
       : mode === "run" || mode === "build"
       ? ""
       : "Drag the object to turn it";
+    if (was !== mode) {
+      avEnd();
+      if (mode === "title") standUp();
+    }
     if (was === "title" && mode === "card") {
       LT.forEach(function (l, i) {
         setTimeout(function () {
@@ -1541,6 +1772,9 @@
       },
       learnt: learnt,
       cheats: CH,
+      slide: function () {
+        return AV;
+      },
       ghost: function () {
         return GHOST;
       },
@@ -1601,7 +1835,8 @@
     if (!CH.time) credit("sky:" + (h < 7.2 || h >= 18.4 ? "night" : h < 10.2 ? "dawn" : h < 15.2 ? "day" : "dusk"));
     var day = h > 8.2 && h < 17.4, v = day ? (h - 8.2) / 9.2 : ((h + 24 - 17.4) % 24) / 14.8;
     sun = [(v - .5) * 1.7, .02 + .40 * Math.sin(Math.PI * v), day ? 1 : 2];
-    body.classList.toggle("bright", PAL.f[1] > .27);
+    /* above this the valley is pale enough for black text to read better than white */
+    body.classList.toggle("bright", PAL.f[1] > .47);
   }
   function drawSky(w, p, t) {
     gl.viewport(0, 0, W, H);
@@ -3822,7 +4057,13 @@
         : { x: -2, y: 4, z: 7, p: .27, w: .42 + slot * .75 };
     if (reduced) cam = T;
     else for (var k in T) cam[k] += (T[k] - cam[k]) * e * (k === "p" || k === "w" ? 1 : .9);
-    var view = mul(mul(proj, rx(-cam.p)), mul(ry(-cam.w), tr(-cam.x, -cam.y, -cam.z)));
+    var jx = 0, jy = 0;
+    if (quake > .02 && !reduced) {
+      jx = (Math.random() - .5) * .16 * quake;
+      jy = (Math.random() - .5) * .12 * quake;
+      quake *= Math.pow(.96, dt);
+    }
+    var view = mul(mul(proj, rx(-cam.p)), mul(ry(-cam.w), tr(-cam.x - jx, -cam.y - jy, -cam.z)));
     drawSky(cam.w, cam.p, t);
     begin(view, t, Math.max(7, cam.z - 1.5));
     mesh(world, ID, .8, 0);
@@ -3857,10 +4098,19 @@
           l.bt = bt;
           l.ry = bt > 3 ? (1 - Math.cos((bt - 3) * Math.PI)) * Math.PI : Math.sin(t * 6.6 + i) * .16;
         }
-        if (!reduced) {
+        if (l.wait > 0) {
+          l.wait -= dt;
+          if (l.wait <= 0) {
+            l.wait = 0;
+            l.v = CH.moon ? .105 : .203;
+            for (var n = 0; n < 5; n++) poof([l.x + (n / 4 - .5) * l.w, .1, .5], 12, .11, -.15);
+            quake = Math.max(quake, .3);
+            blip([523, 659, 784, 1047][i]);
+          }
+        } else if (!reduced) {
           l.v -= (CH.moon ? .0014 : .0052) * dt;
           l.y += l.v * dt;
-          if (l.y < 0) {
+          if (l.y < 0 && l.v < 0) {
             l.y = 0;
             l.v = l.v < -.03 ? -l.v * .32 : 0;
           }
@@ -3869,9 +4119,10 @@
           l.cap = Math.min(1, l.cap + .0022 * dt);
         }
         fall(l, dt);
+        var bk = l.fw ? -1 : 1;
         var W0 = mul(
           tr(l.x, -.12 + l.y, 0),
-          l.f ? mul(mul(tr(0, 0, -.62), rx(-l.f)), mul(tr(0, 0, .62), rz(l.r))) : l.ry ? mul(ry(l.ry), rz(l.r)) : rz(l.r),
+          l.f ? mul(mul(tr(0, 0, -.62 * bk), rx(-l.f * bk)), mul(tr(0, 0, .62 * bk), rz(l.r))) : l.ry ? mul(ry(l.ry), rz(l.r)) : rz(l.r),
         );
         l.sp.forEach(function (q) {
           mesh(SB, mul(W0, mul(tr(q[0], q[1], .43), mul(rz(q[3]), sxyz(q[2] * 1.25, q[2], q[2] * .5)))), 1.2, 1);
@@ -3889,7 +4140,7 @@
       });
       if (hit !== hov) {
         hov = hit;
-        if (hit >= 0 && now - tossed > 1500) kick(LT[hit], .075);
+        if (hit >= 0 && now - tossed > 1500 && !AV) kick(LT[hit], .075);
       }
       drawBalls(dt);
       var wp = [];
@@ -3902,6 +4153,7 @@
         else wp.push(w[0], w[1], w[2], w[5]);
       }
       points(wp, view, H * .055);
+      if (AV) drawSlide(dt, view);
       if (!reduced) {
         if (Math.random() < .05 * dt) smoke.push([-7.7 + .32, ht0 + 2.25, -6.6, .8, Math.random() * 6]);
         var sp = [];

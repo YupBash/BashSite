@@ -60,6 +60,30 @@ describe("site", { concurrency: 5 }, () => {
     }
   });
 
+  it("the tab says BASH, with a blue star", async () => {
+    const p = await s.open("/");
+    assert.equal(await p.title(), "BASH");
+    const seen = await p.evaluate(async () => {
+      const js = await (await fetch("/assets/favicon-anim.js")).text();
+      const all = ["/assets/favicon-16.png", "/assets/favicon-32.png", "/assets/favicon-180.png", "/assets/icon-192.png", "/assets/icon-512.png", ...js.match(/data:image[^"]+/g)];
+      return Promise.all(all.map(async (u) => {
+        const i = new Image();
+        i.src = u;
+        await i.decode();
+        const c = document.createElement("canvas"), x = c.getContext("2d");
+        c.width = i.width;
+        c.height = i.height;
+        x.drawImage(i, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height).data;
+        let n = 0, purple = 0;
+        for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 120) { n++; if (d[k] > d[k + 1] + 8) purple++; }
+        return [n > 20, purple];
+      }));
+    });
+    assert.equal(seen.length, 17);
+    for (const q of seen) assert.deepEqual(q, [true, 0]);
+  });
+
   it("text is easy to read", async () => {
     const lum = (c) => c.map((v) => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
     const css = fs.readFileSync(path.join(ROOT, "assets/css/base.css"), "utf8"), hex = (n) => css.match(new RegExp(`--${n}: #(\\w{6})`))[1].match(/../g).map((h) => parseInt(h, 16));
