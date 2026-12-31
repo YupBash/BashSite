@@ -49,7 +49,7 @@ describe("site", { concurrency: 5 }, () => {
   });
 
   it("every local file a page asks for exists, and nothing old is left", async () => {
-    for (const f of ["index.html", "404.html", "faq/index.html", "socials/index.html", "cases/index.html", "site.webmanifest", "assets/css/cases.css", "assets/css/404.css"]) {
+    for (const f of ["index.html", "404.html", "about/index.html", "faq/index.html", "socials/index.html", "cases/index.html", "site.webmanifest", "assets/css/cases.css", "assets/css/404.css"]) {
       const t = fs.readFileSync(path.join(ROOT, f), "utf8");
       for (const m of t.matchAll(/(?:href|src|url)[=(:]\s*["']?(\/[\w./-]*)|"src": "(\/[^"]+)"/g)) {
         const u = (m[1] || m[2]).split("#")[0];
@@ -82,6 +82,35 @@ describe("site", { concurrency: 5 }, () => {
       const r = await at.boundingBox(), v = q.viewportSize();
       assert.ok(r.x >= 0 && r.x + r.width <= v.width && r.y + r.height <= v.height);
     }
+  });
+
+  it("a page of plain text says that BASH and YupBash are the same person", async () => {
+    const home = await s.open("/"), ld = async (p) => JSON.parse(await p.textContent('script[type="application/ld+json"]'))["@graph"];
+    const who = (g) => g.find((o) => o["@type"] === "ProfilePage").mainEntity, accounts = who(await ld(home)).sameAs;
+    assert.match(await home.textContent("h1"), /BASH.*YupBash/);
+    for (const o of [{}, PHONE, { javaScriptEnabled: false }]) {
+      const p = await s.open("/about/", o);
+      assert.match(await p.title(), /YupBash.*BASH/);
+      assert.match(await p.innerText("h1"), /BASH.*YupBash/);
+      assert.equal(await p.getAttribute('link[rel="canonical"]', "href"), "https://yupbash.vip/about/");
+      assert.equal(await p.locator('meta[name="robots"]').count(), 0);
+      const me = await p.locator('main a[rel~="me"][href^="https:"]').evaluateAll((l) => l.map((a) => a.getAttribute("href")));
+      assert.deepEqual(me.sort(), [...accounts].sort(), "the same accounts as the home page");
+      assert.ok(await p.isVisible('main a[href="https://yupbash.github.io/geng-fi/"]'));
+      if (o.javaScriptEnabled !== false) {
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert.deepEqual(await p.problems(), []);
+      }
+    }
+    const a = who(await ld(await s.open("/about/")));
+    assert.equal(a["@id"], who(await ld(home))["@id"], "one person, not two");
+    assert.deepEqual([...a.sameAs].sort(), [...accounts].sort());
+    assert.match(fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"), /yupbash\.vip\/about\//);
+    await home.goto(s.url + "/#about");
+    await home.click('#file a[href="/about/"]');
+    await home.waitForURL(/\/about\/$/);
+    await home.click(".back");
+    await home.waitForURL(/#card$/);
   });
 
   it("the tab says BASH (@yupbash), with a blue star", async () => {
