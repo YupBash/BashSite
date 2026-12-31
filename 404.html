@@ -2,49 +2,33 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.steamstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>BASH — Page not found</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BASH, page not found</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
 <link rel="apple-touch-icon" href="/assets/favicon-180.png">
-<meta name="theme-color" content="#1a0d3d">
 <link rel="manifest" href="/site.webmanifest">
-<script src="/assets/favicon-anim.js" defer></script>
-<script src="/assets/js/site.js" defer></script>
-<script src="/assets/js/mercure.js" defer></script>
+<meta name="theme-color" content="#0b0d10">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:ital,wdth,wght@1,50..150,100..900&family=Chakra+Petch:ital,wght@0,400;0,600;1,500;1,600&family=Martian+Mono:wdth,wght@75..112.5,300..700&family=Permanent+Marker&display=swap">
-<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
 <link rel="stylesheet" href="/assets/css/base.css">
-<link rel="stylesheet" href="/assets/css/mercure.css">
-<style>
-  .lost{position:relative;z-index:2;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:14px;padding:72px 22px calc(64px + env(safe-area-inset-bottom,0px));text-align:center}
-  .lost .kicker{margin:0}
-  .lost-code{margin:0;font-family:var(--nc-font-display);font-style:italic;font-stretch:150%;font-weight:900;line-height:.82;letter-spacing:-.02em;
-    font-size:clamp(110px,24vw,300px);filter:drop-shadow(0 0 28px rgba(139,92,246,.4)) drop-shadow(0 7px 0 rgba(0,0,0,.55))}
-  .lost-character{height:min(30vh,260px);width:auto;margin:-26px 0 0;user-select:none;-webkit-user-drag:none;
-    filter:drop-shadow(0 24px 34px rgba(0,0,0,.65)) drop-shadow(0 0 30px rgba(124,58,237,.35));animation:ncBob 4s ease-in-out infinite}
-  @keyframes ncBob{50%{transform:translateY(-8px)}}
-  .lost-msg{margin:4px 0 10px;max-width:30em;font-style:italic;font-weight:600;font-size:clamp(16px,1.6vw,21px)}
-  .lost .signature{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);margin:0;white-space:nowrap;
-    font-family:var(--nc-font-tag);font-size:clamp(.9rem,1.4vw,1.1rem);color:rgba(241,236,255,.5)}
-  @media (prefers-reduced-motion:reduce){.lost-character{animation:none}}
-</style>
+<link rel="stylesheet" href="/assets/css/404.css">
+<script src="/assets/favicon-anim.js" defer></script>
+<script src="/assets/js/404.js" defer></script>
 </head>
 <body>
-<div class="backdrop" aria-hidden="true"><div class="horizon"></div></div>
-<main class="lost">
-  <p class="kicker">error // signal lost</p>
-  <h1 class="lost-code chrome-text">404</h1>
-  <img class="lost-character" src="/assets/character.webp" alt="">
-  <p class="lost-msg">Yeah, this page doesn't exist. Probably my fault, not yours.</p>
-  <a class="gel" href="/"><span>Back home</span><i aria-hidden="true">&gt;&gt;&gt;</i></a>
-  <p class="signature">BASH · 2024–2026</p>
+<a class="logo" href="/" aria-label="BASH, title screen"><img src="/assets/logo.png" alt=""></a>
+<a class="back" href="/" aria-label="Back" title="Back"><img src="/assets/arrow.png" alt="" width="111" height="111"></a>
+<main class="panel">
+  <h2><i>~/</i>404</h2>
+  <h1>Wiped out</h1>
+  <p class="cmd"><b>bash@peak:~$</b> open <span id="path">this page</span></p>
+  <p>Yeah, this page doesn't exist. Probably my fault, not yours.</p>
+  <p><a class="go" href="/#card">Memory card</a><a class="go two" href="/#drop-in">Ride instead</a></p>
 </main>
 </body>
 </html>

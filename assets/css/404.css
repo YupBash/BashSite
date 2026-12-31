@@ -1,0 +1,28 @@
+/* 404: the board is stuck in the snow, the window sits next to it */
+body {
+  min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; padding: 120px 5vw 60px 180px;
+  background: #0b0d10 url(/assets/lost.webp) 72% 100% / cover fixed; image-rendering: pixelated;
+}
+.panel { max-width: 520px; padding: 28px 28px 24px; }
+h1 { margin: 0 0 12px; font-size: 42px; font-weight: 400; line-height: 1.05; color: var(--ice); }
+.panel p { margin: 0 0 14px; overflow-wrap: anywhere; }
+.panel p:last-child { margin: 18px 0 0; }
+.logo { position: fixed; left: 36px; top: 26px; line-height: 0; }
+.logo img { height: 63px; }
+.back { position: fixed; left: 30px; top: 50%; margin-top: -56px; line-height: 0; }
+.back:hover img, .back:focus-visible img { transform: translateX(-9px); filter: brightness(1.25); }
+
+@media (max-width: 760px) {
+  body { align-items: flex-end; padding: 90px 14px 104px; font-size: 17px; background-image: url(/assets/lost-phone.webp); background-position: 50% 100%; background-attachment: scroll; }
+  .logo { left: 18px; top: 18px; }
+  .logo img { height: 42px; }
+  .back { left: 16px; top: auto; bottom: 14px; margin: 0; }
+  .back img { width: 74px; height: 74px; }
+  h1 { font-size: 34px; }
+}
+@media (min-width: 761px) and (max-height: 520px) {
+  body { padding: 70px 5vw 20px 120px; }
+  .logo img { height: 42px; }
+  .back { left: 20px; margin-top: -28px; }
+  .back img { width: 74px; height: 74px; }
+}

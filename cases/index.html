@@ -5,855 +5,31 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.steamstatic.com https://wsrv.nl; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>BASH Addiction — Case Simulator</title>
+<title>BASH Addiction, case simulator</title>
 <meta name="description" content="A CS2 case-opening simulator with real market prices and an idle clicker. Just for fun.">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
 <link rel="apple-touch-icon" href="/assets/favicon-180.png">
-<meta name="theme-color" content="#3a0e5c">
+<meta name="theme-color" content="#0b0d10">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:ital,wdth,wght@1,50..150,100..900&family=Chakra+Petch:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600&family=Martian+Mono:wdth,wght@75..112.5,300..700&family=Permanent+Marker&display=swap">
-<link rel="stylesheet" href="/assets/css/tokens.css">
-<style>
-  :root{
-    --bg:#08070a;
-    --panel:#150f1c;
-    --panel-2:#1c1426;
-    --line:rgba(255,255,255,.08);
-    --ink:#f4f1ec;
-    --ink-dim:#9a90ab;
-    --gold:#6b21a8;
-    --gold-ink:#fff;
-    --c-consumer:#b0c3d9;
-    --c-milspec:#4b69ff;
-    --c-restricted:#8847ff;
-    --c-classified:#d32ce6;
-    --c-covert:#eb4b4b;
-    --c-gold:#e4ae39;
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;background:var(--bg);}
-  body{
-    color:var(--ink);
-    font-family:"Chakra Petch",system-ui,sans-serif;
-    min-height:100vh;
-    background:
-      radial-gradient(ellipse 70% 50% at 80% 0%, rgba(107,33,168,.14), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 10% 100%, rgba(58,14,92,.14), transparent 65%),
-      var(--bg);
-    user-select:none;-webkit-user-select:none;
-  }
-  .topbar{
-    display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:12px;
-    padding:16px clamp(16px,4vw,48px);
-    border-bottom:1px solid var(--line);
-  }
-  .brand{
-    font-weight:700;font-size:1.1rem;letter-spacing:.04em;
-    display:flex;align-items:center;gap:8px;flex-shrink:0;
-    cursor:pointer;background:none;border:none;color:var(--ink);font-family:inherit;padding:0;
-  }
-  .brand:hover{color:#c98bff;}
-  .brand .tag{
-    background:var(--gold);color:var(--gold-ink);font-size:.65rem;font-weight:700;
-    padding:2px 6px;border-radius:3px;letter-spacing:.03em;
-  }
-  .nav-tabs{
-    display:flex;align-items:center;gap:6px;min-width:0;
-    overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
-  }
-  .nav-tabs::-webkit-scrollbar{display:none;}
-  .nav-tabs > *{flex-shrink:0;}
-  @media (max-width:640px){
-    .brand .tag{display:none;}
-    .brand{font-size:.95rem;}
-  }
-  .home-link{
-    display:flex;align-items:center;gap:6px;
-    background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);
-    padding:8px 14px;border-radius:6px;font-family:inherit;font-size:.8rem;font-weight:600;
-    text-decoration:none;transition:border-color .15s ease, color .15s ease;
-    margin-right:8px;
-  }
-  .home-link:hover{border-color:var(--gold);color:var(--ink);}
-  .nav-tabs button{
-    background:var(--panel);color:var(--ink-dim);border:1px solid var(--line);
-    padding:8px 16px;border-radius:6px;font-family:inherit;font-size:.85rem;font-weight:600;
-    cursor:pointer;transition:border-color .15s ease, color .15s ease;
-  }
-  .nav-tabs button.active{color:var(--ink);border-color:var(--gold);}
-  .nav-tabs button:hover{color:var(--ink);}
-
-  .wrap{max-width:1100px;margin:0 auto;padding:32px clamp(16px,4vw,48px) 80px;}
-  .view{display:none;}
-  .view.active{display:block;}
-
-  h1{font-size:1.6rem;letter-spacing:.02em;margin:0 0 6px;}
-  .sub{color:var(--ink-dim);font-size:.9rem;margin:0 0 28px;}
-
-  /* toolbar */
-  .cases-toolbar{
-    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
-    gap:12px;margin-bottom:18px;
-  }
-  .kind-filter{display:flex;gap:6px;}
-  .kind-filter button{
-    background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);
-    padding:7px 14px;border-radius:6px;font-family:inherit;font-size:.8rem;font-weight:600;
-    cursor:pointer;transition:border-color .15s ease, color .15s ease;
-  }
-  .kind-filter button.active{color:var(--ink);border-color:var(--gold);background:rgba(107,33,168,.2);}
-  .kind-filter button:hover{color:var(--ink);}
-  .sort-select{
-    background:var(--panel);border:1px solid var(--line);color:var(--ink);
-    padding:7px 12px;border-radius:6px;font-family:inherit;font-size:.8rem;font-weight:600;
-    cursor:pointer;
-  }
-  .sort-select:hover{border-color:var(--gold);}
-
-  /* case grid */
-  .case-grid{
-    display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;
-  }
-  .case-card{
-    background:linear-gradient(160deg,var(--panel-2),var(--panel));
-    border:1px solid var(--line);border-radius:8px;
-    padding:18px 14px;text-align:center;cursor:pointer;
-    transition:border-color .15s ease, transform .15s ease;
-  }
-  .case-card:hover, .case-card:focus-visible{
-    border-color:var(--gold);transform:translateY(-3px);
-    outline:none;
-  }
-  .case-card img{width:100%;max-width:120px;height:90px;object-fit:contain;margin:0 auto 10px;display:block;}
-  .case-card .name{font-size:.85rem;font-weight:600;}
-
-  /* open view */
-  .back-btn{
-    background:none;border:none;color:var(--ink-dim);font-family:inherit;
-    font-size:.85rem;cursor:pointer;padding:0 0 20px;display:block;
-  }
-  .back-btn:hover{color:var(--ink);}
-  .unlock-header{text-align:center;margin-bottom:8px;}
-  .unlock-label{color:var(--ink-dim);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;}
-  .unlock-case-name{font-family:"Permanent Marker",cursive;font-size:1.7rem;text-shadow:0 3px 0 rgba(0,0,0,.4);}
-  .case-image-wrap{display:flex;justify-content:center;padding:20px 0;}
-  .case-image-wrap img{width:180px;height:135px;object-fit:contain;filter:drop-shadow(0 20px 24px rgba(0,0,0,.5));}
-  .key-note{text-align:center;color:var(--c-gold);font-size:.78rem;margin:-8px 0 18px;}
-  .contains-label{color:var(--ink-dim);font-size:.8rem;margin-bottom:10px;}
-  .contains-grid{
-    display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;
-    margin-bottom:28px;
-  }
-  .mini-item{
-    position:relative;
-    background:var(--panel);border-bottom:3px solid var(--c-milspec);border-radius:4px;
-    padding:8px 6px;text-align:center;
-  }
-  .mini-item img{width:100%;height:50px;object-fit:contain;display:block;margin-bottom:4px;}
-  .mini-item .n{font-size:.62rem;color:var(--ink-dim);line-height:1.2;
-    overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
-
-  .rare-badge{
-    position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:50%;
-    background:radial-gradient(circle at 35% 30%, #fff8de, #e4ae39 55%, #9c7318);
-    box-shadow:0 0 6px rgba(228,174,57,.8), 0 1px 2px rgba(0,0,0,.5);
-    display:flex;align-items:center;justify-content:center;
-    font-size:.62rem;color:#3a2a00;font-weight:900;z-index:2;line-height:1;
-  }
-  .mini-item.is-rare, .reel-card.is-rare, .inv-item.is-rare, .batch-item.is-rare{
-    background:linear-gradient(160deg, rgba(228,174,57,.18), var(--panel-2) 65%);
-  }
-  .result-glow .rare-badge, .inspect-stage .rare-badge{
-    top:10px;left:10px;width:26px;height:26px;font-size:.85rem;
-  }
-
-  .open-btn{
-    display:block;margin:0 auto;
-    background:var(--gold);color:var(--gold-ink);border:none;border-radius:6px;
-    padding:14px 40px;font-family:inherit;font-size:1rem;font-weight:700;
-    cursor:pointer;letter-spacing:.02em;
-    transition:transform .15s ease, box-shadow .15s ease;
-    box-shadow:0 8px 20px -8px rgba(107,33,168,.6);
-  }
-  .open-btn:hover{transform:translateY(-2px);}
-  .open-btn:disabled{opacity:.5;cursor:default;transform:none;}
-
-  .open-amount-toggle{display:flex;gap:6px;justify-content:center;margin-bottom:16px;}
-  .open-amount-toggle button{
-    background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);
-    padding:6px 16px;border-radius:6px;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;
-    transition:border-color .15s ease, color .15s ease;
-  }
-  .open-amount-toggle button.active{color:var(--ink);border-color:var(--gold);background:rgba(107,33,168,.2);}
-  .open-amount-toggle button:hover{color:var(--ink);}
-
-  .batch-result{padding:20px 0 0;}
-  .batch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:18px;}
-  .batch-item{position:relative;background:var(--panel);border-bottom:3px solid var(--c-milspec);border-radius:4px;padding:8px 6px;text-align:center;}
-  .batch-item img{width:100%;height:60px;object-fit:contain;display:block;margin-bottom:4px;}
-  .batch-item .n{font-size:.66rem;color:var(--ink);line-height:1.2;
-    overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
-  .batch-item .price{font-size:.64rem;color:#8ee08e;font-weight:700;margin-top:2px;}
-  .batch-total{text-align:center;color:var(--ink-dim);font-size:.9rem;margin-bottom:20px;}
-  .batch-total strong{color:#8ee08e;}
-
-  /* reel */
-  .reel-stack{display:flex;flex-direction:column;gap:12px;margin:24px 0;}
-  .reel-wrap{
-    position:relative;height:170px;overflow:hidden;
-    background:var(--panel);border:1px solid var(--line);border-radius:8px;
-  }
-  .reel-stack.multi .reel-wrap{height:110px;}
-  .reel-stack.multi .reel-card{flex-basis:110px;height:90px;padding:6px;}
-  .reel-stack.multi .reel-card img{height:44px;margin-bottom:4px;}
-  .reel-stack.multi .reel-card .n{font-size:.6rem;}
-  .reel-wrap::before, .reel-wrap::after{
-    content:"";position:absolute;top:0;bottom:0;width:60px;z-index:2;pointer-events:none;
-  }
-  .reel-wrap::before{left:0;background:linear-gradient(90deg,var(--panel),transparent);}
-  .reel-wrap::after{right:0;background:linear-gradient(-90deg,var(--panel),transparent);}
-  .reel-marker{
-    position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--gold);
-    transform:translateX(-50%);z-index:3;box-shadow:0 0 12px rgba(107,33,168,.8);
-  }
-  .reel-marker::before, .reel-marker::after{
-    content:"";position:absolute;left:50%;transform:translateX(-50%);
-    border-left:7px solid transparent;border-right:7px solid transparent;
-  }
-  .reel-marker::before{top:-1px;border-top:9px solid var(--gold);}
-  .reel-marker::after{bottom:-1px;border-bottom:9px solid var(--gold);}
-  .reel-track{
-    position:absolute;top:0;left:0;height:100%;
-    display:flex;align-items:center;gap:12px;padding:0 12px;
-    will-change:transform;
-  }
-  .reel-card{
-    position:relative;
-    flex:0 0 150px;height:140px;
-    background:var(--panel-2);border-radius:6px;
-    border-bottom:4px solid var(--c-milspec);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;
-  }
-  .reel-card img{width:100%;height:70px;object-fit:contain;margin-bottom:8px;}
-  .reel-card .n{font-size:.68rem;text-align:center;color:var(--ink-dim);line-height:1.25;}
-
-  /* result */
-  .result-card{text-align:center;padding:20px 0 0;}
-  .result-glow{
-    position:relative;
-    width:220px;height:160px;margin:0 auto 6px;border-radius:10px;
-    display:flex;align-items:center;justify-content:center;
-    background:radial-gradient(ellipse at center, var(--glow-color,rgba(75,105,255,.35)), transparent 72%);
-  }
-  .result-glow img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5));}
-  .result-name{font-size:1.15rem;font-weight:700;margin-top:6px;}
-  .result-rarity{font-size:.85rem;font-weight:600;margin-top:2px;}
-  .result-wear{color:var(--ink-dim);font-size:.8rem;margin-top:4px;}
-  .result-actions{display:flex;gap:10px;justify-content:center;margin-top:22px;}
-  .result-actions button{
-    background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;
-    padding:11px 22px;font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer;
-    transition:border-color .15s ease;
-  }
-  .result-actions button:hover{border-color:var(--gold);}
-  .result-actions button.primary{background:var(--gold);color:var(--gold-ink);border-color:var(--gold);}
-
-  /* inventory */
-  .inv-grid{
-    display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;
-  }
-  .inv-item{
-    position:relative;
-    background:var(--panel);border-bottom:3px solid var(--c-milspec);border-radius:4px;
-    padding:10px;text-align:center;cursor:pointer;
-    transition:transform .12s ease, background .12s ease;
-  }
-  .inv-item:hover{background:rgba(255,255,255,.04);transform:translateY(-2px);}
-  .inv-item img{width:100%;height:70px;object-fit:contain;display:block;margin-bottom:6px;}
-  .inv-item .n{font-size:.7rem;font-weight:600;line-height:1.25;}
-  .inv-item .w{font-size:.62rem;color:var(--ink-dim);margin-top:2px;}
-  .inv-empty{color:var(--ink-dim);font-size:.9rem;text-align:center;padding:60px 0;}
-  .inv-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;}
-  .inv-header .sub{margin:0;}
-  .sell-all-btn{
-    background:var(--panel);border:1px solid var(--line);color:var(--ink);
-    padding:9px 18px;border-radius:6px;font-family:inherit;font-size:.82rem;font-weight:700;
-    cursor:pointer;transition:border-color .15s ease;
-  }
-  .sell-all-btn:hover{border-color:var(--gold);}
-  .sell-all-btn:disabled{opacity:.4;cursor:default;}
-
-  /* prices / wallet */
-  .price-tag{
-    position:absolute;top:8px;right:8px;
-    background:rgba(0,0,0,.55);border:1px solid var(--line);
-    color:#8ee08e;font-size:.68rem;font-weight:700;
-    padding:2px 7px;border-radius:4px;
-  }
-  .case-card{position:relative;}
-  .kind-tag{
-    position:absolute;top:8px;left:8px;
-    background:rgba(0,0,0,.55);border:1px solid var(--line);
-    color:var(--ink-dim);font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
-    padding:2px 6px;border-radius:4px;
-  }
-
-  .big-cases-section{margin-bottom:34px;}
-  .big-cases-head{margin-bottom:14px;}
-  .big-cases-head h2{
-    font-family:"Permanent Marker",cursive;font-size:1.3rem;margin:0 0 4px;
-    color:var(--c-gold);text-shadow:0 2px 0 rgba(0,0,0,.4);
-  }
-  .big-cases-head p{color:var(--ink-dim);font-size:.82rem;margin:0;}
-  .big-case-grid .case-card{
-    border-color:rgba(228,174,57,.35);
-    background:linear-gradient(160deg, rgba(228,174,57,.12), var(--panel));
-  }
-  .big-case-grid .case-card:hover, .big-case-grid .case-card:focus-visible{
-    border-color:var(--c-gold);
-  }
-  .big-case-grid .kind-tag{
-    background:rgba(228,174,57,.22);color:#ffe9b0;border-color:rgba(228,174,57,.5);
-  }
-  .mini-item .price{font-size:.62rem;color:#8ee08e;font-weight:700;margin-top:2px;}
-  .open-btn .cost{font-weight:400;opacity:.85;font-size:.85em;}
-  .open-btn.insufficient{opacity:.5;cursor:not-allowed;}
-  .result-price{color:#8ee08e;font-weight:700;font-size:.95rem;margin-top:6px;}
-  .inv-item .price{font-size:.66rem;color:#8ee08e;font-weight:700;margin-top:3px;}
-  .inv-sell{
-    margin-top:6px;width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);
-    color:var(--ink);border-radius:4px;padding:4px 0;font-family:inherit;font-size:.62rem;font-weight:700;
-    cursor:pointer;letter-spacing:.03em;
-  }
-  .inv-sell:hover{border-color:var(--gold);color:var(--gold);}
-
-  .wallet-btn{
-    display:flex;align-items:center;gap:6px;
-    background:var(--panel);border:1px solid var(--line);color:var(--ink);
-    padding:8px 14px;border-radius:6px;font-family:inherit;font-size:.85rem;font-weight:700;
-    cursor:pointer;transition:border-color .15s ease;
-  }
-  .wallet-btn:hover{border-color:var(--gold);}
-  .wallet-btn .ic{color:#8ee08e;}
-
-  .sfx-toggle{
-    background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);
-    width:36px;height:36px;border-radius:6px;font-size:1rem;line-height:1;
-    cursor:pointer;transition:border-color .15s ease;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .sfx-toggle:hover{border-color:var(--gold);}
-
-  .modal-overlay{
-    position:fixed;inset:0;background:rgba(4,3,6,.75);backdrop-filter:blur(3px);
-    display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;
-  }
-  .modal-close{
-    background:none;border:1px solid var(--line);color:var(--ink-dim);
-    padding:8px 20px;border-radius:6px;font-family:inherit;font-size:.8rem;cursor:pointer;
-  }
-  .modal-close:hover{color:var(--ink);border-color:var(--gold);}
-
-  /* clicker / idle game */
-  .clicker-shell{
-    position:relative;
-    background:linear-gradient(160deg,var(--panel-2),var(--panel));
-    border:1px solid var(--line);border-radius:10px;
-    width:100%;max-width:960px;height:min(88vh,780px);
-    display:flex;flex-direction:column;
-    box-shadow:0 40px 90px -20px rgba(0,0,0,.8);
-    overflow:hidden;
-  }
-  .ck-top{
-    display:flex;align-items:center;justify-content:space-between;
-    padding:16px 20px;border-bottom:1px solid var(--line);flex-shrink:0;
-  }
-  .ck-top h2{margin:0;font-size:1.1rem;font-weight:700;letter-spacing:.03em;}
-
-  .ck-stats{
-    display:flex;gap:26px;padding:12px 20px;border-bottom:1px solid var(--line);
-    flex-shrink:0;flex-wrap:wrap;
-  }
-  .ck-stat{font-size:.72rem;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.04em;}
-  .ck-stat strong{display:block;font-size:1.05rem;color:var(--ink);margin-top:3px;letter-spacing:0;text-transform:none;font-family:"Chakra Petch",sans-serif;}
-  .ck-stat.money strong{color:#8ee08e;}
-
-  .ck-upgrades-bar{
-    display:flex;gap:8px;padding:10px 20px;border-bottom:1px solid var(--line);
-    overflow-x:auto;overflow-y:visible;flex-shrink:0;min-height:56px;align-items:center;
-  }
-  .ck-upgrade-icon{
-    flex:0 0 auto;min-width:42px;height:42px;border-radius:6px;padding:0 6px;
-    background:var(--panel);border:1px solid var(--line);
-    display:flex;align-items:center;justify-content:center;
-    cursor:pointer;position:relative;
-    transition:border-color .15s ease, transform .1s ease;
-  }
-  .ck-upgrade-icon .badge-val{font-size:.72rem;font-weight:700;white-space:nowrap;}
-  .ck-upgrade-icon.kind-click{border-color:rgba(107,33,168,.5);}
-  .ck-upgrade-icon.kind-click .badge-val{color:#c98bff;}
-  .ck-upgrade-icon.kind-global{border-color:rgba(142,224,142,.5);}
-  .ck-upgrade-icon.kind-global .badge-val{color:#8ee08e;}
-  .ck-upgrade-icon:hover{transform:translateY(-2px);}
-  .ck-upgrade-icon.affordable{border-color:var(--c-gold);box-shadow:0 0 10px rgba(228,174,57,.4);}
-  .ck-tooltip{
-    position:absolute;transform:translateX(-50%);
-    background:#0a0710;border:1px solid var(--line);border-radius:6px;
-    padding:10px 12px;width:200px;text-align:left;z-index:40;
-    box-shadow:0 10px 30px rgba(0,0,0,.6);
-    pointer-events:none;
-  }
-  .ck-tooltip .t-name{font-weight:700;font-size:.8rem;margin-bottom:3px;}
-  .ck-tooltip .t-kind{font-size:.64rem;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;}
-  .ck-tooltip .t-desc{font-size:.7rem;color:var(--ink-dim);margin-bottom:6px;}
-  .ck-tooltip .t-cost{font-size:.72rem;color:#8ee08e;font-weight:700;}
-  .ck-upgrades-empty{color:var(--ink-dim);font-size:.75rem;}
-
-  .ck-body{flex:1;display:flex;min-height:0;}
-  .ck-click-area{
-    flex:0 0 260px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:18px;border-right:1px solid var(--line);padding:20px;
-  }
-  .clicker-btn{
-    width:160px;height:160px;border-radius:50%;
-    background:radial-gradient(circle at 35% 30%, #8847ff, #6b21a8 70%);
-    border:none;color:#fff;font-family:"Permanent Marker",cursive;font-size:1.05rem;
-    cursor:pointer;box-shadow:0 12px 30px -10px rgba(107,33,168,.7), inset 0 0 0 4px rgba(255,255,255,.08);
-    transition:transform .08s ease;
-    user-select:none;position:relative;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .clicker-btn:active{transform:scale(.93);}
-  .clicker-icon{width:84px;height:84px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));pointer-events:none;}
-  .ck-click-value{color:var(--ink-dim);font-size:.76rem;text-align:center;}
-  .ck-click-value strong{color:#8ee08e;}
-
-  .ck-shop{flex:1;display:flex;flex-direction:column;min-width:0;}
-  .ck-shop-head{
-    display:flex;align-items:center;justify-content:space-between;
-    padding:12px 16px;border-bottom:1px solid var(--line);flex-shrink:0;
-  }
-  .ck-shop-head span{font-size:.78rem;font-weight:700;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.06em;}
-  .buy-amount-toggle{display:flex;gap:4px;}
-  .buy-amount-toggle button{
-    background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);
-    padding:4px 10px;border-radius:4px;font-family:inherit;font-size:.72rem;font-weight:700;cursor:pointer;
-  }
-  .buy-amount-toggle button.active{color:var(--ink);border-color:var(--gold);background:rgba(107,33,168,.25);}
-
-  .ck-shop-list{flex:1;overflow-y:auto;padding:10px;}
-  .ck-building{
-    display:flex;align-items:center;gap:12px;
-    padding:10px 12px;border-radius:8px;border:1px solid var(--line);
-    margin-bottom:8px;cursor:pointer;background:rgba(255,255,255,.02);
-    transition:border-color .15s ease, background .15s ease;
-  }
-  .ck-building:hover{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.18);}
-  .ck-building.unaffordable{opacity:.4;cursor:not-allowed;}
-  .ck-building.maxed{opacity:.7;cursor:default;border-color:rgba(228,174,57,.4);}
-  .ck-building.maxed .cost{color:var(--c-gold);}
-  .ck-building-badge{
-    flex:0 0 40px;width:40px;height:40px;border-radius:8px;
-    display:flex;align-items:center;justify-content:center;
-    font-weight:700;font-size:.95rem;color:#0a0710;
-  }
-  .ck-building-info{flex:1;min-width:0;}
-  .ck-building-info .bn{font-size:.85rem;font-weight:700;}
-  .ck-building-info .bf{font-size:.68rem;color:var(--ink-dim);margin-top:1px;font-style:italic;}
-  .ck-building-info .bs{font-size:.68rem;color:var(--ink-dim);margin-top:3px;}
-  .ck-building-buy{flex:0 0 auto;text-align:right;}
-  .ck-building-buy .cost{font-size:.85rem;font-weight:700;color:#8ee08e;}
-  .ck-building-buy .owned{font-size:.66rem;color:var(--ink-dim);margin-top:2px;white-space:nowrap;}
-
-  .ck-toast{
-    position:absolute;top:16px;left:50%;transform:translateX(-50%);
-    background:rgba(20,14,30,.97);border:1px solid var(--c-gold);border-radius:8px;
-    padding:10px 18px;font-size:.8rem;font-weight:600;z-index:30;text-align:center;
-    box-shadow:0 10px 30px rgba(0,0,0,.5);
-    animation:toastIn .3s ease;
-  }
-  @keyframes toastIn{ 0%{opacity:0;transform:translate(-50%,-8px);} 100%{opacity:1;transform:translate(-50%,0);} }
-
-  .click-pop{
-    position:absolute;pointer-events:none;color:#8ee08e;font-weight:700;font-size:1rem;
-    animation:clickPop .7s ease-out forwards;
-  }
-  @keyframes clickPop{
-    0%{ transform:translateY(0); opacity:1; }
-    100%{ transform:translateY(-40px); opacity:0; }
-  }
-
-  @media (max-width:640px){
-    .ck-body{flex-direction:column;overflow-y:auto;}
-    .ck-click-area{flex:0 0 auto;border-right:none;border-bottom:1px solid var(--line);padding:16px;}
-    .clicker-btn{width:120px;height:120px;font-size:.9rem;}
-    .clicker-icon{width:64px;height:64px;}
-    .ck-stats{gap:16px;}
-  }
-
-  /* inspect (CS2-style detail view) */
-  .inspect-shell{
-    position:relative;
-    background:linear-gradient(160deg,var(--panel-2),var(--panel));
-    border:1px solid var(--line);border-radius:10px;
-    width:100%;max-width:620px;max-height:90vh;overflow-y:auto;
-    box-shadow:0 40px 90px -20px rgba(0,0,0,.8);
-  }
-  .inspect-close{position:absolute;top:14px;right:14px;z-index:5;}
-  .inspect-stage{
-    position:relative;height:260px;display:flex;align-items:center;justify-content:center;
-    border-bottom:1px solid var(--line);overflow:hidden;
-  }
-  .inspect-glow{position:absolute;inset:0;background:radial-gradient(ellipse at center, var(--glow-color,rgba(75,105,255,.4)), transparent 70%);}
-  .inspect-img{position:relative;max-width:78%;max-height:78%;object-fit:contain;filter:drop-shadow(0 20px 30px rgba(0,0,0,.6));}
-  .inspect-info{padding:24px 28px 28px;}
-  .inspect-rarity{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;}
-  .inspect-name{margin:4px 0 4px;font-size:1.3rem;font-weight:700;}
-  .inspect-wear-name{color:var(--ink-dim);font-size:.85rem;margin-bottom:18px;}
-
-  .inspect-float-row{margin-bottom:20px;}
-  .wear-bar{position:relative;height:10px;border-radius:5px;overflow:hidden;display:flex;}
-  .wear-seg{height:100%;}
-  .wear-seg.fn{width:7%;background:#4b9fff;}
-  .wear-seg.mw{width:8%;background:#6ec6ff;}
-  .wear-seg.ft{width:23%;background:#8ee08e;}
-  .wear-seg.ww{width:7%;background:#e0c368;}
-  .wear-seg.bs{width:55%;background:#d9683f;}
-  .wear-marker{position:absolute;top:-4px;width:3px;height:18px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.7);transform:translateX(-50%);}
-  .wear-labels{display:flex;justify-content:space-between;font-size:.6rem;color:var(--ink-dim);margin-top:4px;}
-  .inspect-float-value{font-size:.78rem;color:var(--ink-dim);margin-top:9px;}
-  .inspect-float-value strong{color:var(--ink);font-weight:700;font-family:monospace;}
-
-  .inspect-stats{display:flex;gap:22px;margin-bottom:18px;flex-wrap:wrap;}
-  .inspect-stats .stat{font-size:.7rem;color:var(--ink-dim);}
-  .inspect-stats .stat strong{display:block;color:var(--ink);font-size:.88rem;margin-top:2px;font-weight:700;}
-
-  .inspect-price{font-size:1.15rem;font-weight:700;color:#8ee08e;margin-bottom:18px;}
-  .inspect-sell{width:auto;padding:11px 26px;font-size:.82rem;}
-
-  .hidden{display:none !important;}
-  @media (max-width:600px){
-    .reel-card{flex-basis:120px;height:120px;}
-  }
-
-  /* achievements trophy button */
-  .ach-toggle{
-    background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);
-    width:36px;height:36px;border-radius:6px;font-size:1rem;line-height:1;
-    cursor:pointer;transition:border-color .15s ease;
-    display:flex;align-items:center;justify-content:center;position:relative;
-  }
-  .ach-toggle:hover{border-color:var(--gold);}
-  .ach-toggle .ach-dot{
-    position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;
-    background:#eb4b4b;box-shadow:0 0 4px rgba(235,75,75,.8);
-  }
-
-  /* global toasts (achievements unlocked, etc.) */
-  .global-toasts{
-    position:fixed;top:16px;left:50%;transform:translateX(-50%);
-    z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center;
-    pointer-events:none;
-  }
-  .toast{
-    background:rgba(20,14,30,.97);border:1px solid var(--c-gold);border-radius:8px;
-    padding:10px 18px;font-size:.82rem;font-weight:600;text-align:center;
-    box-shadow:0 10px 30px rgba(0,0,0,.5);
-    animation:toastIn .3s ease;
-  }
-
-  /* daily case banner */
-  .daily-banner{
-    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
-    background:linear-gradient(160deg, rgba(228,174,57,.14), var(--panel-2));
-    border:1px solid rgba(228,174,57,.35);border-radius:8px;
-    padding:14px 18px;margin-bottom:28px;
-  }
-  .daily-info .daily-title{font-family:"Permanent Marker",cursive;font-size:1.05rem;color:var(--c-gold);}
-  .daily-info .daily-sub{font-size:.78rem;color:var(--ink-dim);margin-top:2px;}
-  .daily-claim-btn{
-    background:var(--gold);color:var(--gold-ink);border:none;border-radius:6px;
-    padding:10px 22px;font-family:inherit;font-size:.85rem;font-weight:700;cursor:pointer;
-    transition:transform .15s ease;
-  }
-  .daily-claim-btn:hover{transform:translateY(-2px);}
-  .daily-claim-btn:disabled{opacity:.5;cursor:default;transform:none;background:var(--panel);color:var(--ink-dim);}
-
-  /* achievements modal */
-  .ach-shell{
-    background:linear-gradient(160deg,var(--panel-2),var(--panel));
-    border:1px solid var(--line);border-radius:10px;
-    width:100%;max-width:560px;max-height:85vh;overflow-y:auto;
-    box-shadow:0 40px 90px -20px rgba(0,0,0,.8);
-  }
-  .ach-list{padding:8px 20px 20px;}
-  .ach-row{
-    display:flex;align-items:center;gap:14px;padding:12px 4px;
-    border-bottom:1px solid var(--line);
-  }
-  .ach-row:last-child{border-bottom:none;}
-  .ach-icon{
-    flex:0 0 40px;width:40px;height:40px;border-radius:50%;
-    display:flex;align-items:center;justify-content:center;font-size:1.2rem;
-    background:var(--panel);border:1px solid var(--line);
-  }
-  .ach-row.unlocked .ach-icon{background:radial-gradient(circle at 35% 30%, #fff8de, #e4ae39 55%, #9c7318);border-color:transparent;}
-  .ach-row.locked{opacity:.45;}
-  .ach-text .ach-name{font-size:.88rem;font-weight:700;}
-  .ach-text .ach-desc{font-size:.72rem;color:var(--ink-dim);margin-top:2px;}
-
-  /* trade-up view */
-  .tradeup-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;}
-  .tradeup-status{font-size:.85rem;color:var(--ink-dim);}
-  .tradeup-status strong{color:var(--ink);}
-  .tradeup-btn{
-    background:var(--gold);color:var(--gold-ink);border:none;border-radius:6px;
-    padding:11px 24px;font-family:inherit;font-size:.9rem;font-weight:700;cursor:pointer;
-  }
-  .tradeup-btn:disabled{opacity:.4;cursor:not-allowed;}
-  .tradeup-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;}
-  .tradeup-item{
-    position:relative;background:var(--panel);border:2px solid transparent;border-bottom:3px solid var(--c-milspec);
-    border-radius:4px;padding:10px;text-align:center;cursor:pointer;transition:border-color .12s ease, transform .12s ease;
-  }
-  .tradeup-item:hover{transform:translateY(-2px);}
-  .tradeup-item.selected{border-color:var(--c-gold);background:rgba(228,174,57,.12);}
-  .tradeup-item.disabled{opacity:.3;cursor:not-allowed;}
-  .tradeup-item img{width:100%;height:60px;object-fit:contain;display:block;margin-bottom:6px;}
-  .tradeup-item .n{font-size:.68rem;font-weight:600;line-height:1.2;}
-  .tradeup-item .w{font-size:.6rem;color:var(--ink-dim);margin-top:2px;}
-  .tradeup-check{
-    position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;
-    background:var(--c-gold);color:#3a2a00;font-size:.65rem;font-weight:900;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .tradeup-empty{color:var(--ink-dim);font-size:.9rem;text-align:center;padding:60px 0;}
-
-  /* case battles view */
-  .battle-setup{
-    display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:28px;
-    background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;
-  }
-  .battle-field label{display:block;font-size:.72rem;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
-  .battle-field select{
-    background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
-    padding:9px 12px;border-radius:6px;font-family:inherit;font-size:.85rem;min-width:220px;
-  }
-  .battle-amount-toggle{display:flex;gap:6px;}
-  .battle-amount-toggle button{
-    background:var(--panel-2);border:1px solid var(--line);color:var(--ink-dim);
-    padding:8px 16px;border-radius:6px;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;
-  }
-  .battle-amount-toggle button.active{color:var(--ink);border-color:var(--gold);background:rgba(107,33,168,.25);}
-  .battle-start-btn{
-    background:var(--gold);color:var(--gold-ink);border:none;border-radius:6px;
-    padding:11px 26px;font-family:inherit;font-size:.9rem;font-weight:700;cursor:pointer;
-  }
-  .battle-start-btn:disabled{opacity:.4;cursor:not-allowed;}
-  .battle-sides{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
-  @media (max-width:700px){ .battle-sides{grid-template-columns:1fr;} }
-  .battle-side-head{
-    font-family:"Permanent Marker",cursive;font-size:1.1rem;margin-bottom:10px;text-align:center;
-  }
-  .battle-side-head.you{color:#8ee08e;}
-  .battle-side-head.bot{color:#eb4b4b;}
-  .battle-reels{display:flex;flex-direction:column;gap:8px;}
-  .battle-reels .reel-wrap{height:90px;}
-  .battle-reels .reel-card{flex-basis:100px;height:76px;padding:5px;}
-  .battle-reels .reel-card img{height:38px;margin-bottom:3px;}
-  .battle-reels .reel-card .n{font-size:.56rem;}
-  .battle-result{text-align:center;margin-top:24px;padding:20px;border-radius:8px;}
-  .battle-result.win{background:rgba(142,224,142,.1);border:1px solid rgba(142,224,142,.4);}
-  .battle-result.lose{background:rgba(235,75,75,.1);border:1px solid rgba(235,75,75,.4);}
-  .battle-result-title{font-family:"Permanent Marker",cursive;font-size:1.6rem;}
-  .battle-result.win .battle-result-title{color:#8ee08e;}
-  .battle-result.lose .battle-result-title{color:#eb4b4b;}
-  .battle-result-sub{color:var(--ink-dim);font-size:.9rem;margin-top:8px;}
-  .battle-totals{display:flex;justify-content:center;gap:30px;margin-top:14px;}
-  .battle-totals .bt-val{font-size:1.1rem;font-weight:700;}
-
-  /* mines view */
-  .mines-setup{
-    display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px;
-    background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;
-  }
-  .mines-field label{display:block;font-size:.72rem;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
-  .mines-field input{
-    background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
-    padding:9px 12px;border-radius:6px;font-family:inherit;font-size:.9rem;width:110px;
-  }
-  .mines-field input:focus{outline:none;border-color:var(--gold);}
-  .mines-bet-presets{display:flex;gap:6px;}
-  .mines-bet-presets button{
-    background:var(--panel-2);border:1px solid var(--line);color:var(--ink-dim);
-    padding:9px 14px;border-radius:6px;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;
-    transition:border-color .15s ease, color .15s ease;
-  }
-  .mines-bet-presets button:hover{color:var(--ink);border-color:var(--gold);}
-  .mines-start-btn{
-    background:var(--gold);color:var(--gold-ink);border:none;border-radius:6px;
-    padding:11px 26px;font-family:inherit;font-size:.9rem;font-weight:700;cursor:pointer;
-  }
-  .mines-start-btn:disabled{opacity:.4;cursor:not-allowed;}
-
-  .mines-status{
-    display:flex;align-items:center;gap:28px;flex-wrap:wrap;
-    background:var(--panel);border:1px solid var(--line);border-radius:8px;
-    padding:14px 18px;margin-bottom:20px;
-  }
-  .mines-status-item{font-size:.72rem;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.05em;}
-  .mines-status-item strong{display:block;font-size:1.05rem;color:var(--ink);margin-top:2px;font-family:"Chakra Petch",sans-serif;text-transform:none;letter-spacing:0;}
-  .mines-status-item.money strong{color:#8ee08e;}
-  .mines-cashout-btn{
-    margin-left:auto;background:#8ee08e;color:#0c1f0c;border:none;border-radius:6px;
-    padding:11px 26px;font-family:inherit;font-size:.9rem;font-weight:700;cursor:pointer;
-  }
-  .mines-cashout-btn:disabled{opacity:.4;cursor:not-allowed;}
-
-  .mines-grid{
-    display:grid;grid-template-columns:repeat(2,1fr);gap:14px;
-    max-width:280px;margin:0 auto 24px;
-  }
-  .mines-cell{
-    aspect-ratio:1/1;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;
-    display:flex;align-items:center;justify-content:center;font-size:2rem;cursor:pointer;
-    transition:border-color .15s ease, transform .12s ease, background .15s ease;
-  }
-  .mines-cell:hover:not(.revealed):not(.disabled){border-color:var(--gold);transform:translateY(-2px);}
-  .mines-cell.disabled{cursor:not-allowed;}
-  .mines-cell.safe{background:rgba(142,224,142,.15);border-color:#8ee08e;}
-  .mines-cell.bomb{background:rgba(235,75,75,.18);border-color:#eb4b4b;}
-
-  .mines-result{
-    text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;
-    padding:24px;margin-top:8px;
-  }
-  .mines-result-title{font-family:"Permanent Marker",cursive;font-size:1.4rem;margin-bottom:6px;}
-  .mines-result-title.win{color:#8ee08e;}
-  .mines-result-title.lose{color:#eb4b4b;}
-  .mines-result-sub{color:var(--ink-dim);font-size:.9rem;margin-bottom:16px;}
-
-  /* share/export button */
-  .share-btn{
-    background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;
-    padding:11px 22px;font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer;
-    transition:border-color .15s ease;
-  }
-  .share-btn:hover{border-color:var(--gold);}
-
-  .ck-footer{flex-shrink:0;padding:10px 20px;border-top:1px solid var(--line);}
-  .reset-btn{
-    background:none;border:1px solid var(--line);color:var(--ink-dim);
-    padding:6px 14px;border-radius:6px;font-family:inherit;font-size:.72rem;font-weight:600;
-    cursor:pointer;transition:border-color .15s ease, color .15s ease;
-  }
-  .reset-btn:hover{border-color:#eb4b4b;color:#eb4b4b;}
-
-  /* ===== Design v2 — shared identity + micro-interactions ===== */
-  .brand{font-family:"Permanent Marker",cursive;font-weight:400;font-size:1.25rem;letter-spacing:.02em;
-    text-shadow:0 0 10px rgba(139,63,209,.55);transition:color .15s ease, text-shadow .2s ease;}
-  .brand:hover{text-shadow:0 0 14px rgba(201,139,255,.9), 0 0 32px rgba(139,63,209,.6);}
-  .brand .tag{font-family:"Chakra Petch",system-ui,sans-serif;}
-  .case-card{transition:border-color .15s ease, transform .2s var(--ease-out), box-shadow .2s ease;}
-  .case-card img{transition:transform .25s var(--ease-out), filter .25s ease;}
-  .case-card:hover, .case-card:focus-visible{box-shadow:0 12px 34px -14px rgba(139,63,209,.75), 0 0 0 1px rgba(201,139,255,.25) inset;}
-  .case-card:hover img, .case-card:focus-visible img{transform:translateY(-4px) scale(1.06);filter:drop-shadow(0 10px 14px rgba(139,63,209,.45));}
-  .nav-tabs button:active, .open-btn:not(:disabled):active, .case-card:active{transform:scale(.97);}
-  .wallet-btn.bump-up{animation:walletUp .6s ease;}
-  .wallet-btn.bump-down{animation:walletDown .6s ease;}
-  @keyframes walletUp{ 30%{ transform:scale(1.08); box-shadow:0 0 0 2px rgba(142,224,142,.7), 0 0 18px rgba(142,224,142,.45); } }
-  @keyframes walletDown{ 30%{ transform:scale(.95); box-shadow:0 0 0 2px rgba(235,75,75,.7), 0 0 18px rgba(235,75,75,.4); } }
-  @media (max-width:640px){
-    .brand{font-size:1.05rem;}
-    /* Scrollable tabs: fade the right edge so it's obvious there's more. */
-    .nav-tabs{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);padding-right:24px;}
-  }
-  @media (max-width:480px){
-    .case-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
-    .case-card{padding:12px 8px;}
-    .case-card img{height:70px;}
-    .case-card .name{font-size:.75rem;}
-  }
-  @media (prefers-reduced-motion: reduce){
-    .wallet-btn.bump-up, .wallet-btn.bump-down{animation:none;}
-    .case-card, .case-card img{transition:none;}
-  }
-
-  /* ===== Legendary drop overlay ===== */
-  .legend-overlay{
-    position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:14px;padding:24px;text-align:center;cursor:pointer;overflow:hidden;
-    background:radial-gradient(ellipse at center, rgba(20,8,32,.9), rgba(5,3,8,.97) 70%);
-    animation:legendIn .35s ease both;
-  }
-  .legend-overlay.closing{animation:legendOut .3s ease both;}
-  @keyframes legendIn{ from{ opacity:0; } }
-  @keyframes legendOut{ to{ opacity:0; } }
-  .legend-flash{position:absolute;inset:0;background:var(--legend-color);mix-blend-mode:screen;pointer-events:none;animation:legendFlash .7s ease-out both;}
-  @keyframes legendFlash{ 0%{ opacity:.95; } 100%{ opacity:0; } }
-  .legend-rays{
-    position:absolute;left:50%;top:44%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;pointer-events:none;opacity:.5;
-    background:repeating-conic-gradient(from 0deg, var(--legend-color) 0deg 6deg, transparent 6deg 22deg);
-    -webkit-mask-image:radial-gradient(circle, #000 0, transparent 45%);mask-image:radial-gradient(circle, #000 0, transparent 45%);
-    animation:legendSpin 14s linear infinite;
-  }
-  .legend-overlay.tier-1 .legend-rays{opacity:.28;}
-  @keyframes legendSpin{ to{ transform:rotate(360deg); } }
-  .legend-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
-  .legend-kicker{position:relative;font-weight:700;letter-spacing:.35em;font-size:.8rem;color:var(--legend-color);
-    text-shadow:0 0 12px var(--legend-color);animation:legendRise .5s .25s var(--ease-out) backwards;}
-  .legend-title{position:relative;font-family:"Permanent Marker",cursive;font-size:clamp(2.4rem,9vw,5.5rem);line-height:1;margin:0;color:#fff;
-    text-shadow:0 0 18px var(--legend-color), 0 0 48px var(--legend-color), 0 6px 0 rgba(0,0,0,.5);
-    animation:legendSlam .6s .15s cubic-bezier(.2,1.6,.4,1) backwards;}
-  @keyframes legendSlam{ from{ opacity:0; transform:scale(2.6) rotate(-6deg); } }
-  .legend-item{position:relative;width:min(70vw,380px);aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;
-    animation:legendPop .8s .35s cubic-bezier(.2,1.4,.4,1) backwards;}
-  .legend-item::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(closest-side, var(--legend-color), transparent);
-    opacity:.55;filter:blur(24px);animation:auraBreath 2.4s ease-in-out infinite;}
-  .legend-item img{position:relative;max-width:100%;max-height:100%;filter:drop-shadow(0 18px 30px rgba(0,0,0,.7));animation:legendFloat 3s ease-in-out 1.2s infinite;}
-  @keyframes legendPop{ from{ opacity:0; transform:scale(.2) rotate(-25deg); } }
-  @keyframes legendFloat{ 50%{ transform:translateY(-10px) rotate(1.5deg); } }
-  @keyframes auraBreath{ 0%,100%{ opacity:.4; transform:scale(.94); } 50%{ opacity:.75; transform:scale(1.06); } }
-  @keyframes legendRise{ from{ opacity:0; transform:translateY(14px); } }
-  .legend-name{position:relative;font-size:clamp(1.05rem,3.6vw,1.5rem);font-weight:700;animation:legendRise .5s .7s var(--ease-out) backwards;}
-  .legend-meta{position:relative;color:var(--ink-dim);font-size:.9rem;animation:legendRise .5s .8s var(--ease-out) backwards;}
-  .legend-meta strong{color:#8ee08e;font-size:1.15rem;}
-  .legend-actions{position:relative;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px;animation:legendRise .5s .95s var(--ease-out) backwards;}
-  .legend-actions button{font-family:inherit;font-weight:700;font-size:.9rem;padding:11px 20px;border-radius:8px;cursor:pointer;
-    border:1px solid var(--legend-color);background:rgba(255,255,255,.04);color:var(--ink);transition:background .15s ease, transform .15s ease;}
-  .legend-actions button.primary{background:var(--legend-color);color:#120a18;border-color:transparent;}
-  .legend-actions button:hover{transform:translateY(-2px);}
-  .legend-hint{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;color:var(--ink-dim);font-size:.75rem;opacity:.7;}
-  body.legend-shake > *:not(.legend-overlay){animation:legendShake .5s cubic-bezier(.36,.07,.19,.97) both;}
-  @keyframes legendShake{
-    10%,90%{ transform:translate(-2px,1px); } 20%,80%{ transform:translate(4px,-2px); }
-    30%,50%,70%{ transform:translate(-7px,3px); } 40%,60%{ transform:translate(7px,-3px); }
-  }
-  .share-btn.busy{opacity:.6;pointer-events:none;}
-  @media (prefers-reduced-motion: reduce){
-    .legend-overlay *, .legend-overlay, body.legend-shake > *{animation:none !important;}
-    .legend-flash, .legend-canvas{display:none;}
-  }
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/cases.css">
-<link rel="stylesheet" href="/assets/css/mercure.css">
-<script src="/assets/js/site.js" defer></script>
-<script src="/assets/js/mercure.js" defer></script>
 </head>
 <body>
 <div class="global-toasts" id="globalToasts"></div>
 <div class="topbar">
-  <button class="brand" id="brandHome">BASH ADDICTION <span class="tag">SIM</span></button>
+  <a class="home-link" href="/#slot2" aria-label="Back to the memory card" title="Back"><img src="/assets/arrow-s.png" alt="" width="28" height="28"></a>
+  <button class="brand" id="brandHome"><img src="/assets/logo.png" alt="BASH"><span>Addiction</span></button>
   <div class="nav-tabs">
-    <a class="home-link" href="/">&larr; Back to site</a>
     <button id="tabCases" class="active">Cases</button>
     <button id="tabBattle">Battle</button>
     <button id="tabTradeup">Trade-Up</button>
     <button id="tabMines">Mines</button>
     <button id="tabInventory">Inventory</button>
-    <button id="achToggle" class="ach-toggle" title="Achievements" aria-label="Achievements">🏆</button>
-    <button id="sfxToggle" class="sfx-toggle" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+    <button id="achToggle" class="ach-toggle" >Awards</button>
+    <button id="sfxToggle" class="sfx-toggle" >Sound on</button>
     <button id="walletBtn" class="wallet-btn"><span class="ic">$</span><span id="walletAmount">0.00</span></button>
   </div>
 </div>
@@ -874,14 +50,7 @@
     <div class="ck-tooltip hidden" id="ckTooltip"></div>
     <div class="ck-body">
       <div class="ck-click-area">
-        <button class="clicker-btn" id="clickerBtn" aria-label="Click for money">
-          <svg class="clicker-icon" viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r="42" fill="#ffe066"/>
-            <circle cx="50" cy="50" r="42" fill="none" stroke="#c98b1f" stroke-width="4"/>
-            <circle cx="50" cy="50" r="33" fill="none" stroke="#c98b1f" stroke-width="2" opacity=".55"/>
-            <text x="50" y="67" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="46" fill="#8a5a12">$</text>
-          </svg>
-        </button>
+        <button class="clicker-btn" id="clickerBtn" aria-label="Click for money"></button>
         <div class="ck-click-value">Fake money, stored in your browser only.</div>
       </div>
       <div class="ck-shop">
@@ -897,7 +66,7 @@
       </div>
     </div>
     <div class="ck-footer">
-      <button class="reset-btn" id="resetBtn" title="Reset all progress">↺ Reset</button>
+      <button class="reset-btn" id="resetBtn" title="Reset all progress">Reset</button>
     </div>
   </div>
 </div>
@@ -905,7 +74,7 @@
 <div class="modal-overlay hidden" id="achModal">
   <div class="ach-shell">
     <div class="ck-top">
-      <h2>Achievements</h2>
+      <h2>Awards</h2>
       <button class="modal-close" id="achClose">Close</button>
     </div>
     <div class="ach-list" id="achList"></div>
@@ -939,7 +108,7 @@
       <div class="inspect-price" id="inspectPriceRow"></div>
 
       <button class="inv-sell inspect-sell" id="inspectSellBtn">Sell</button>
-      <button class="share-btn" id="inspectShareBtn" style="margin-top:10px;margin-left:10px;">📷 Share</button>
+      <button class="share-btn" id="inspectShareBtn">Share</button>
     </div>
   </div>
 </div>
@@ -952,7 +121,7 @@
 
     <div class="daily-banner hidden" id="dailyBanner">
       <div class="daily-info">
-        <div class="daily-title">🎁 Daily Free Case</div>
+        <div class="daily-title">Daily free case</div>
         <div class="daily-sub" id="dailyStreakText">Streak: 0 days</div>
       </div>
       <button class="daily-claim-btn" id="dailyClaimBtn">Claim</button>
@@ -960,8 +129,8 @@
 
     <div class="big-cases-section hidden" id="bigCasesSection">
       <div class="big-cases-head">
-        <h2>⚡ Big Cases</h2>
-        <p>Guaranteed knife or glove every time — one finish, every model in the pool.</p>
+        <h2>Big cases</h2>
+        <p>Guaranteed knife or glove every time. One finish, every model in the pool.</p>
       </div>
       <div class="case-grid big-case-grid" id="bigCaseGrid"></div>
     </div>
@@ -990,7 +159,7 @@
       <div class="unlock-case-name" id="openCaseName"></div>
     </div>
     <div class="case-image-wrap"><img id="openCaseImg" src="" alt=""></div>
-    <div class="key-note hidden" id="keyNote">🔑 Requires a $2.50 key to open, just like real CS2.</div>
+    <div class="key-note hidden" id="keyNote">It needs a $2.50 key to open, just like in real CS2.</div>
     <div class="contains-label">Contains one of the following:</div>
     <div class="contains-grid" id="containsGrid"></div>
     <div class="open-amount-toggle" id="openAmountToggle">
@@ -1012,7 +181,7 @@
       <div class="result-actions">
         <button id="openAgainBtn" class="primary">Open Again</button>
         <button id="toInventoryBtn">View Inventory</button>
-        <button class="share-btn" id="resultShareBtn">📷 Share</button>
+        <button class="share-btn" id="resultShareBtn">Share</button>
       </div>
     </div>
 
@@ -1080,11 +249,11 @@
 
     <div class="battle-sides hidden" id="battleSides">
       <div>
-        <div class="battle-side-head you">YOU</div>
+        <div class="battle-side-head you">You</div>
         <div class="battle-reels" id="battleYouReels"></div>
       </div>
       <div>
-        <div class="battle-side-head bot">BOT</div>
+        <div class="battle-side-head bot">Bot</div>
         <div class="battle-reels" id="battleBotReels"></div>
       </div>
     </div>
@@ -1093,10 +262,10 @@
       <div class="battle-result-title" id="battleResultTitle"></div>
       <div class="battle-result-sub" id="battleResultSub"></div>
       <div class="battle-totals">
-        <div class="bt-val" style="color:#8ee08e;">You: <span id="battleYouTotal">$0.00</span></div>
-        <div class="bt-val" style="color:#eb4b4b;">Bot: <span id="battleBotTotal">$0.00</span></div>
+        <div class="bt-val you">You: <span id="battleYouTotal">$0.00</span></div>
+        <div class="bt-val bot">Bot: <span id="battleBotTotal">$0.00</span></div>
       </div>
-      <div class="result-actions" style="margin-top:20px;">
+      <div class="result-actions">
         <button id="battleAgainBtn" class="primary">Battle Again</button>
         <button id="battleToInventoryBtn">View Inventory</button>
       </div>
@@ -1105,7 +274,7 @@
 
   <div id="view-mines" class="view">
     <h1>Mines</h1>
-    <p class="sub">4 boxes, 2 bombs. Every safe pick raises your multiplier — cash out before you find one.</p>
+    <p class="sub">4 boxes, 2 bombs. Every safe pick raises your multiplier. Cash out before you find one.</p>
 
     <div class="mines-setup" id="minesSetup">
       <div class="mines-field">
@@ -1258,7 +427,7 @@
 
   function updateSfxToggleUI(){
     const btn = $("#sfxToggle");
-    if (btn) btn.textContent = sfxMuted ? "🔇" : "🔊";
+    if (btn) btn.textContent = "Sound " + (sfxMuted ? "off" : "on");
   }
 
   // ==================================================================
@@ -1313,18 +482,18 @@
   }
 
   const ACHIEVEMENTS = [
-    { id:"first-blood",  icon:"🎉", name:"First Blood",       desc:"Open your first case.",                    check: s => s.casesOpened >= 1 },
-    { id:"getting-lucky", icon:"🔪", name:"Getting Lucky",     desc:"Pull your first knife or glove.",          check: s => s.knivesFound >= 1 },
-    { id:"high-roller",  icon:"💰", name:"High Roller",       desc:"Pull a single item worth $1,000+.",        check: s => s.highestDropValue >= 1000 },
-    { id:"whale",        icon:"🐋", name:"Whale",              desc:"Pull a single item worth $5,000+.",        check: s => s.highestDropValue >= 5000 },
-    { id:"cant-stop",    icon:"📦", name:"Can't Stop",        desc:"Open 50 cases.",                            check: s => s.casesOpened >= 50 },
-    { id:"degenerate",   icon:"🎰", name:"Degenerate",        desc:"Open 250 cases.",                           check: s => s.casesOpened >= 250 },
-    { id:"rock-bottom",  icon:"📉", name:"Rock Bottom",       desc:"Sell 100 items.",                           check: s => s.itemsSold >= 100 },
-    { id:"warlord",      icon:"⚔️", name:"Warlord",           desc:"Win 10 case battles.",                     check: s => s.battlesWon >= 10 },
-    { id:"upgrade-complete", icon:"⬆️", name:"Upgrade Complete", desc:"Complete your first trade-up contract.", check: s => s.tradeUpsDone >= 1 },
-    { id:"loyal-customer", icon:"🔥", name:"Loyal Customer",  desc:"Reach a 7-day daily case streak.",          check: (s, d) => (d ? d.streak : 0) >= 7 },
-    { id:"calculated-risk", icon:"💣", name:"Calculated Risk", desc:"Cash out your first Mines round.",          check: s => s.minesWon >= 1 },
-    { id:"bomb-proof",    icon:"🧨", name:"Bomb Proof",       desc:"Win 25 Mines rounds.",                      check: s => s.minesWon >= 25 }
+    { id:"first-blood",  name:"First Blood",       desc:"Open your first case.",                    check: s => s.casesOpened >= 1 },
+    { id:"getting-lucky", name:"Getting Lucky",     desc:"Pull your first knife or glove.",          check: s => s.knivesFound >= 1 },
+    { id:"high-roller",  name:"High Roller",       desc:"Pull a single item worth $1,000+.",        check: s => s.highestDropValue >= 1000 },
+    { id:"whale",        name:"Whale",              desc:"Pull a single item worth $5,000+.",        check: s => s.highestDropValue >= 5000 },
+    { id:"cant-stop",    name:"Can't Stop",        desc:"Open 50 cases.",                            check: s => s.casesOpened >= 50 },
+    { id:"degenerate",   name:"Degenerate",        desc:"Open 250 cases.",                           check: s => s.casesOpened >= 250 },
+    { id:"rock-bottom",  name:"Rock Bottom",       desc:"Sell 100 items.",                           check: s => s.itemsSold >= 100 },
+    { id:"warlord",      name:"Warlord",           desc:"Win 10 case battles.",                     check: s => s.battlesWon >= 10 },
+    { id:"upgrade-complete", name:"Upgrade Complete", desc:"Complete your first trade-up contract.", check: s => s.tradeUpsDone >= 1 },
+    { id:"loyal-customer", name:"Loyal Customer",  desc:"Reach a 7-day daily case streak.",          check: (s, d) => (d ? d.streak : 0) >= 7 },
+    { id:"calculated-risk", name:"Calculated Risk", desc:"Cash out your first Mines round.",          check: s => s.minesWon >= 1 },
+    { id:"bomb-proof",    name:"Bomb Proof",       desc:"Win 25 Mines rounds.",                      check: s => s.minesWon >= 25 }
   ];
 
   function checkAchievements(){
@@ -1333,7 +502,7 @@
       if (unlockedAchievements.includes(a.id)) return;
       if (a.check(stats, daily)){
         unlockedAchievements.push(a.id);
-        showToast("🏆 Achievement unlocked: " + a.name);
+        showToast("Award unlocked: " + a.name);
       }
     });
     saveAchievements();
@@ -1356,7 +525,7 @@
       const row = document.createElement("div");
       row.className = "ach-row " + (unlocked ? "unlocked" : "locked");
       row.innerHTML =
-        '<div class="ach-icon">' + (unlocked ? a.icon : "🔒") + '</div>' +
+        '<div class="ach-icon">' + (unlocked ? "★" : "?") + '</div>' +
         '<div class="ach-text"><div class="ach-name">' + a.name + '</div><div class="ach-desc">' + a.desc + '</div></div>';
       list.appendChild(row);
     });
@@ -1433,7 +602,7 @@
     const claimBtn = $("#dailyClaimBtn");
     const claimable = canClaimDaily();
     streakText.textContent = "Streak: " + dailyState.streak + " day" + (dailyState.streak === 1 ? "" : "s") +
-      (claimable ? "" : " · next free case in " + fmtCountdown(nextClaimAt() - Date.now()));
+      (claimable ? "" : ", next free case in " + fmtCountdown(nextClaimAt() - Date.now()));
     claimBtn.disabled = !claimable;
     claimBtn.textContent = claimable ? "Claim" : "Claimed";
   }
@@ -1666,14 +835,15 @@
     return "Case";
   }
 
+  const small = (url, n) => /\/economy\/image\/[^/]+$/.test(url) ? `${url}/${n}fx${n}f` : url;
   function makeCaseCard(c){
     const div = document.createElement("div");
     div.className = "case-card";
     div.tabIndex = 0;
     const cost = totalOpenCost(c);
-    const tag = cost != null ? `<div class="price-tag">${fmtPrice(cost)}${keyRequired(c) ? ' <span title="Needs a $2.50 key to open">🔑</span>' : ""}</div>` : "";
+    const tag = cost != null ? `<div class="price-tag">${fmtPrice(cost)}${keyRequired(c) ? ' <span title="Needs a $2.50 key to open">+ key</span>' : ""}</div>` : "";
     const kindTag = `<div class="kind-tag">${kindLabel(c)}</div>`;
-    div.innerHTML = `${tag}<img src="${esc(c.image)}" alt="" loading="lazy"><div class="name">${esc(c.name)}</div>${kindTag}`;
+    div.innerHTML = `${tag}<img class="px" src="${esc(small(c.image, 62))}" alt="" loading="lazy"><div class="name">${esc(c.name)}</div>${kindTag}`;
     div.addEventListener("click", () => openCaseView(c));
     div.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCaseView(c); } });
     return div;
@@ -1705,7 +875,9 @@
   function openCaseView(c){
     currentCase = c;
     $("#openCaseName").textContent = "Unlock " + c.name;
-    $("#openCaseImg").src = c.image;
+    const big = $("#openCaseImg");
+    big.classList.toggle("px", small(c.image, 96) !== c.image);
+    big.src = small(c.image, 96);
     $("#keyNote").classList.toggle("hidden", !keyRequired(c));
     containsGrid.innerHTML = "";
     const map = itemsByRarity(c);
@@ -1739,7 +911,7 @@
     if (!currentCase) return;
     if (isDailyCase(currentCase)){
       const claimable = canClaimDaily();
-      openBtn.innerHTML = claimable ? "Claim Daily Case (FREE)" : "Already claimed — come back tomorrow";
+      openBtn.innerHTML = claimable ? "Claim Daily Case (FREE)" : "Already claimed, come back tomorrow";
       openBtn.classList.toggle("insufficient", !claimable);
       openBtn.disabled = spinning || !claimable;
       return;
@@ -1987,7 +1159,7 @@
     $("#invTotalValue").textContent = fmtPrice(totalValue);
     $("#sellAllBtn").disabled = !inv.length;
     if (!inv.length){
-      grid.innerHTML = '<div class="inv-empty">No items yet — open a case to get started.</div>';
+      grid.innerHTML = '<div class="inv-empty">No items yet. Open a case to get started.</div>';
       return;
     }
     inv.forEach((it, idx) => {
@@ -2110,7 +1282,7 @@
     const activeRarity = tradeupSelected.length ? inv[tradeupSelected[0]].rarity : null;
     grid.innerHTML = "";
     if (!inv.length){
-      grid.innerHTML = '<div class="tradeup-empty">No items yet — open a case to get started.</div>';
+      grid.innerHTML = '<div class="tradeup-empty">No items yet. Open a case to get started.</div>';
     } else {
       inv.forEach((it, idx) => {
         const eligible = tradeupEligible(it);
@@ -2139,7 +1311,7 @@
     const status = $("#tradeupStatus");
     const btn = $("#tradeupBtn");
     if (tradeupSelected.length){
-      status.innerHTML = `<strong>${tradeupSelected.length}/10</strong> selected · rarity: <strong>${activeRarity}</strong>`;
+      status.innerHTML = `<strong>${tradeupSelected.length}/10</strong> selected, rarity: <strong>${activeRarity}</strong>`;
     } else {
       status.textContent = "Select 10 items of the same rarity.";
     }
@@ -2350,9 +1522,9 @@
     const box = $("#battleResult");
     box.className = "battle-result " + (won ? "win" : "lose");
     box.classList.remove("hidden");
-    $("#battleResultTitle").textContent = won ? "YOU WIN" : "YOU LOSE";
+    $("#battleResultTitle").textContent = won ? "You win" : "You lose";
     $("#battleResultSub").textContent = won
-      ? "You take everything — net " + fmtPrice(youTotal + botTotal - cost)
+      ? "You take everything, net " + fmtPrice(youTotal + botTotal - cost)
       : "The bot took the pot. Better luck next time.";
     $("#battleYouTotal").textContent = fmtPrice(youTotal);
     $("#battleBotTotal").textContent = fmtPrice(botTotal);
@@ -2413,8 +1585,8 @@
   function updateMinesStatusBar(){
     $("#minesStatusBet").textContent = fmtPrice(minesBet);
     if (minesSafeFound === 0){
-      $("#minesStatusMult").textContent = "—";
-      $("#minesStatusPayout").textContent = "—";
+      $("#minesStatusMult").textContent = "-";
+      $("#minesStatusPayout").textContent = "-";
     } else {
       const mult = minesPayoutMultiplier(minesSafeFound);
       $("#minesStatusMult").textContent = mult.toFixed(2) + "x";
@@ -2461,7 +1633,7 @@
     const cellEl = $("#minesGrid").children[i];
     if (cellState.bomb){
       cellEl.classList.add("bomb");
-      cellEl.textContent = "💣";
+      cellEl.textContent = "*";
       endMinesRound(false);
       return;
     }
@@ -2489,7 +1661,7 @@
         cellEl.classList.add("disabled");
         if (cellState.bomb){
           cellEl.classList.add("bomb");
-          cellEl.textContent = "💣";
+          cellEl.textContent = "*";
         } else {
           cellEl.classList.add("safe");
           cellEl.textContent = "$";
@@ -2516,7 +1688,7 @@
     } else {
       titleEl.textContent = "Boom";
       titleEl.className = "mines-result-title lose";
-      subEl.textContent = "Hit a bomb — lost " + fmtPrice(minesBet) + ".";
+      subEl.textContent = "Hit a bomb, lost " + fmtPrice(minesBet) + ".";
     }
     $("#minesResult").classList.remove("hidden");
   }
@@ -2995,82 +2167,55 @@
     const ctx = canvas.getContext("2d");
     const color = item.color || "#4b69ff";
     const tier = legendTier(item);
-    try { await Promise.all([document.fonts.load("120px 'Permanent Marker'"), document.fonts.load("700 40px 'Chakra Petch'")]); } catch(e){}
-    const [skin, character] = await Promise.all([
+    try { await document.fonts.load("64px DotGothic16", "BASH ★"); } catch(e){}
+    const [skin, valley, logo] = await Promise.all([
       item.image ? loadImage(proxiedImageUrl(item.image), true).catch(() => null) : null,
-      loadImage("/assets/character.webp", false).catch(() => null)
+      loadImage("/assets/valley.webp", false).catch(() => null),
+      loadImage("/assets/logo.png", false).catch(() => null)
     ]);
+    const text = (s, size, y, fill) => { ctx.font = size + "px DotGothic16, monospace"; ctx.fillStyle = "#0b0d10"; ctx.fillText(s, w/2 + size / 12, y + size / 12); ctx.fillStyle = fill; ctx.fillText(s, w/2, y); };
 
-    // background
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, "#1a0b2a"); bg.addColorStop(.55, "#0d0812"); bg.addColorStop(1, "#08070a");
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-    if (tier > 0){
-      ctx.save(); ctx.translate(w/2, 820); ctx.globalAlpha = tier === 2 ? .16 : .09; ctx.fillStyle = color;
-      for (let i = 0; i < 24; i++){ ctx.rotate(Math.PI * 2 / 24); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-40, -1400); ctx.lineTo(40, -1400); ctx.fill(); }
-      ctx.restore();
+    // the valley, in big pixels, with the sky filled above it
+    ctx.fillStyle = "#0b0d10"; ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = false;
+    if (valley){
+      const k = Math.max(w / valley.width, h * .62 / valley.height);
+      ctx.drawImage(valley, w/2 - valley.width * k / 2, h - valley.height * k, valley.width * k, valley.height * k);
+      const sky = ctx.getImageData(4, Math.max(0, Math.round(h - valley.height * k)) + 4, 1, 1).data;
+      ctx.fillStyle = `rgb(${sky[0]},${sky[1]},${sky[2]})`; ctx.fillRect(0, 0, w, h - valley.height * k);
     }
-    const glow = ctx.createRadialGradient(w/2, 820, 40, w/2, 820, 560);
-    glow.addColorStop(0, color + "88"); glow.addColorStop(1, color + "00");
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
-    if (character){
-      ctx.globalAlpha = .22;
-      const ch = 900, cw = character.width * ch / character.height;
-      ctx.drawImage(character, w - cw * .78, h - ch - 40, cw, ch);
-      ctx.globalAlpha = 1;
+    if (tier > 0){
+      ctx.save(); ctx.translate(w/2, 820); ctx.globalAlpha = tier === 2 ? .2 : .12; ctx.fillStyle = color;
+      for (let i = 0; i < 16; i++){ ctx.rotate(Math.PI * 2 / 16); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-100, -1500); ctx.lineTo(100, -1500); ctx.fill(); }
+      ctx.restore();
     }
 
     // header
     ctx.textAlign = "center";
-    ctx.fillStyle = "#ffffff";
-    ctx.shadowColor = "#8b3fd1"; ctx.shadowBlur = 40;
-    ctx.font = "120px 'Permanent Marker', cursive";
-    ctx.fillText("BASH", w/2, 230);
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#c98bff";
-    ctx.font = "700 34px 'Chakra Petch', sans-serif";
-    ctx.fillText("A D D I C T I O N", w/2, 290);
-    if (tier > 0){
-      ctx.fillStyle = color;
-      ctx.shadowColor = color; ctx.shadowBlur = 30;
-      ctx.font = "92px 'Permanent Marker', cursive";
-      ctx.fillText(tier === 2 ? "LEGENDARY DROP" : "COVERT DROP", w/2, 470);
-      ctx.shadowBlur = 0;
-    }
+    if (logo) ctx.drawImage(logo, w/2 - logo.width * 4.5, 110, logo.width * 9, logo.height * 9);
+    text("Addiction", 76, 390, "#8fd3ff");
+    if (tier > 0) text(tier === 2 ? "Legendary drop" : "Covert drop", 96, 520, color);
 
-    // item
+    // the skin, in a window
+    ctx.fillStyle = "#0b0d10"; ctx.fillRect(90, 570, 900, 560);
+    ctx.fillStyle = color + "40"; ctx.fillRect(90, 570, 900, 560);
+    ctx.strokeStyle = "#6b7480"; ctx.lineWidth = 8; ctx.strokeRect(74, 554, 932, 592); ctx.strokeRect(94, 574, 892, 552);
+    ctx.fillStyle = color; ctx.fillRect(98, 1100, 884, 22);
     if (skin){
-      const max = 820, sc = Math.min(max / skin.width, 560 / skin.height);
-      ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 30;
-      ctx.drawImage(skin, w/2 - skin.width * sc / 2, 820 - skin.height * sc / 2, skin.width * sc, skin.height * sc);
-      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    } else {
-      ctx.beginPath(); ctx.arc(w/2, 820, 220, 0, Math.PI * 2);
-      ctx.fillStyle = color + "22"; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = color; ctx.stroke();
-      ctx.fillStyle = color; ctx.font = "700 180px 'Chakra Petch', sans-serif"; ctx.textBaseline = "middle";
-      ctx.fillText(isRare(item) ? "★" : "◆", w/2, 830); ctx.textBaseline = "alphabetic";
-    }
+      const k = Math.min(800 / skin.width, 470 / skin.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(skin, w/2 - skin.width * k / 2, 838 - skin.height * k / 2, skin.width * k, skin.height * k);
+    } else text(isRare(item) ? "★" : "◆", 240, 920, color);
 
     // text
-    ctx.fillStyle = "#f4f1ec";
-    ctx.font = "700 64px 'Chakra Petch', sans-serif";
-    const nameLines = wrapCanvasText(ctx, item.name, w/2, 1250, 940, 76);
-    let y = 1250 + (nameLines - 1) * 76 + 80;
-    ctx.fillStyle = color;
-    ctx.font = "700 40px 'Chakra Petch', sans-serif";
-    ctx.fillText((isRare(item) ? "★ RARE SPECIAL ITEM" : item.rarity || "") + (item.wear ? "  ·  " + item.wear : ""), w/2, y);
-    if (typeof item.float === "number"){
-      y += 60; ctx.fillStyle = "#9a90ab"; ctx.font = "600 34px 'Chakra Petch', sans-serif";
-      ctx.fillText("Float " + item.float.toFixed(6), w/2, y);
-    }
+    ctx.font = "64px DotGothic16, monospace"; ctx.fillStyle = "#ffffff";
+    const nameLines = wrapCanvasText(ctx, item.name, w/2, 1250, 940, 74);
+    let y = 1250 + (nameLines - 1) * 74 + 72;
+    text((isRare(item) ? "★ Rare special item" : item.rarity || "") + (item.wear ? ", " + item.wear : ""), 44, y, color);
+    if (typeof item.float === "number"){ y += 58; text("Float " + item.float.toFixed(6), 40, y, "#d9dde3"); }
     const price = dropPrice(item);
-    if (price != null){
-      y += 110; ctx.fillStyle = "#8ee08e"; ctx.font = "700 84px 'Chakra Petch', sans-serif";
-      ctx.fillText(fmtPrice(price), w/2, y);
-    }
-    ctx.fillStyle = "#c98bff";
-    ctx.font = "700 40px 'Chakra Petch', sans-serif";
-    ctx.fillText("yupbash.vip/cases", w/2, h - 110);
+    if (price != null){ y += 112; text(fmtPrice(price), 100, y, "#8ee08e"); }
+    text("yupbash.vip/cases", 48, h - 100, "#8fd3ff");
     return canvas;
   }
 
@@ -3114,7 +2259,7 @@
     canvas.width = canvas.clientWidth * dpr; canvas.height = canvas.clientHeight * dpr;
     ctx.scale(dpr, dpr);
     const cx = canvas.clientWidth / 2, cy = canvas.clientHeight * .44;
-    const colors = [color, "#c98bff", "#ffffff", "#e4ae39"];
+    const colors = [color, "#8fd3ff", "#ffffff", "#e4ae39"];
     const parts = Array.from({ length: count }, () => {
       const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 11;
       return { x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, r: 2 + Math.random() * 4,
@@ -3130,9 +2275,7 @@
         p.vy += .18; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.life -= .009; p.spin += .2;
         ctx.globalAlpha = Math.max(0, p.life);
         ctx.fillStyle = p.c;
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.spin);
-        ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
-        ctx.restore();
+        ctx.fillRect(Math.round(p.x / 4) * 4, Math.round(p.y / 4) * 4, 4 * Math.ceil(p.r / 2), 4 * Math.ceil(p.r / 2));
       });
       if (alive && canvas.isConnected) frame = requestAnimationFrame(tick);
     };
@@ -3154,16 +2297,16 @@
     ov.innerHTML =
       '<div class="legend-rays"></div><canvas class="legend-canvas"></canvas><div class="legend-flash"></div>' +
       '<div class="legend-kicker">' + (tier === 2 ? "★ ★ ★" : "◆ ◆ ◆") + '</div>' +
-      '<h2 class="legend-title">' + (tier === 2 ? "LEGENDARY DROP" : "COVERT DROP") + '</h2>' +
+      '<h2 class="legend-title">' + (tier === 2 ? "Legendary drop" : "Covert drop") + '</h2>' +
       '<div class="legend-item"><img alt=""></div>' +
       '<div class="legend-name"></div>' +
       '<div class="legend-meta"></div>' +
-      '<div class="legend-actions"><button class="primary share-btn" data-act="share">📷 Share drop</button><button data-act="close">Continue</button></div>' +
+      '<div class="legend-actions"><button class="primary share-btn" data-act="share">Share drop</button><button data-act="close">Continue</button></div>' +
       '<div class="legend-hint">Click anywhere to continue</div>';
     ov.querySelector(".legend-item img").src = item.image;
     ov.querySelector(".legend-name").textContent = item.name;
     const meta = ov.querySelector(".legend-meta");
-    meta.textContent = (item.wear ? item.wear + " · " : "");
+    meta.textContent = (item.wear ? item.wear + "  " : "");
     if (price != null){ const st = document.createElement("strong"); st.textContent = fmtPrice(price); meta.appendChild(st); }
     document.body.appendChild(ov);
 

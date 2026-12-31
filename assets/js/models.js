@@ -1,0 +1,926 @@
+/* Tiny low-poly modeller. A mesh is a flat list: position 3, colour 3, normal 3.
+   Colour tricks: red 2 = TV static, green 2 = lit window (ignores the light). */
+var K3 = {};
+(function () {
+  function hx(s) {
+    return Array.isArray(s) ? s : [1, 3, 5].map(function (i) {
+      return parseInt(s.slice(i, i + 2), 16) / 255;
+    });
+  }
+  function cr(a, b, c) {
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  }
+  function same(a, b) {
+    return Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
+  }
+  function ear(P) {
+    var I = P.map(function (_, i) {
+        return i;
+      }),
+      T = [],
+      e = 0,
+      g = 0;
+    while (I.length > 3 && g++ < 400) {
+      var hit = false;
+      for (var i = 0; i < I.length; i++) {
+        var a = I[(i + I.length - 1) % I.length], b = I[i], d = I[(i + 1) % I.length], k = cr(P[a], P[b], P[d]);
+        if (e > 1 && Math.abs(k) < 1e-7) {
+          I.splice(i, 1);
+          hit = true;
+          break;
+        }
+        if (k <= 1e-7) continue;
+        var E = e ? 1e-9 : 0;
+        if (
+          I.some(function (q) {
+            if (same(P[q], P[a]) || same(P[q], P[b]) || same(P[q], P[d])) return false;
+            var u = cr(P[a], P[b], P[q]), v = cr(P[b], P[d], P[q]), w = cr(P[d], P[a], P[q]);
+            return e ? u > E && v > E && w > E : u >= 0 && v >= 0 && w >= 0;
+          })
+        ) continue;
+        T.push([a, b, d]);
+        I.splice(i, 1);
+        hit = true;
+        break;
+      }
+      if (hit) e = 0;
+      else if (++e > 2) break;
+    }
+    if (I.length === 3) T.push(I);
+    if (I.length > 3) (K3.bad = K3.bad || []).push({ n: P.length, left: I.length, P: P });
+    return T;
+  }
+  function Mo() {
+    var a = [], o = { d: a };
+    o.tri = function (p, q, r, k) {
+      var F = typeof k === "function" ? k : null;
+      if (!F) k = hx(k);
+      var u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]],
+        v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]],
+        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+        l = Math.hypot(n[0], n[1], n[2]) || 1;
+      [p, q, r].forEach(function (z) {
+        var K = F ? F(z) : k;
+        a.push(z[0], z[1], z[2], K[0], K[1], K[2], n[0] / l, n[1] / l, n[2] / l);
+      });
+      return o;
+    };
+    o.ex = function (P, z0, z1, c, f) {
+      f = f || c;
+      var n = P.length, A = 0, i;
+      for (i = 0; i < n; i++) {
+        var j = (i + 1) % n;
+        A += P[i][0] * P[j][1] - P[j][0] * P[i][1];
+      }
+      if (A < 0) P = P.slice().reverse();
+      ear(P).forEach(function (t) {
+        var A = P[t[0]], B = P[t[1]], C = P[t[2]];
+        o.tri([A[0], A[1], z1], [B[0], B[1], z1], [C[0], C[1], z1], f);
+        o.tri([C[0], C[1], z0], [B[0], B[1], z0], [A[0], A[1], z0], c);
+      });
+      for (i = 0; i < n; i++) {
+        var p = P[i], q = P[(i + 1) % n];
+        o.tri([p[0], p[1], z0], [q[0], q[1], z0], [q[0], q[1], z1], c);
+        o.tri([p[0], p[1], z0], [q[0], q[1], z1], [p[0], p[1], z1], c);
+      }
+      return o;
+    };
+    o.box = function (x, y, z, w, h, d, c, f) {
+      return o.ex([[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]], z - d / 2, z + d / 2, c, f);
+    };
+    o.drum = function (x, y, r, z0, z1, n, c, f) {
+      var P = [];
+      for (var i = 0; i < n; i++) P.push([x + Math.cos(i / n * 6.2832 + .39) * r, y + Math.sin(i / n * 6.2832 + .39) * r]);
+      return o.ex(P, z0, z1, c, f);
+    };
+    o.cone = function (x, y, z, r, h, n, c) {
+      if (h < 0) {
+        for (var j = 0; j < n; j++) {
+          var D = j / n * 6.2832, E = (j + 1) / n * 6.2832;
+          o.tri([x + Math.sin(E) * r, y, z + Math.cos(E) * r], [x + Math.sin(D) * r, y, z + Math.cos(D) * r], [x, y + h, z], c);
+        }
+        return o;
+      }
+      for (var i = 0; i < n; i++) {
+        var A = i / n * 6.2832, B = (i + 1) / n * 6.2832;
+        o.tri([x + Math.sin(A) * r, y, z + Math.cos(A) * r], [x + Math.sin(B) * r, y, z + Math.cos(B) * r], [x, y + h, z], c);
+      }
+      return o;
+    };
+    o.put = function (m, x, y, z, s, ry, rz) {
+      var d = m.d, c = Math.cos(ry || 0), q = Math.sin(ry || 0), e = Math.cos(rz || 0), f = Math.sin(rz || 0);
+      for (var i = 0; i < d.length; i += 9) {
+        [0, 6].forEach(function (t) {
+          var X = d[i + t], Y = d[i + t + 1], Z = d[i + t + 2], x1 = X * e - Y * f, y1 = X * f + Y * e, x2 = x1 * c + Z * q, z2 = -x1 * q + Z * c;
+          if (!t) a.push(x + x2 * s, y + y1 * s, z + z2 * s, d[i + 3], d[i + 4], d[i + 5]);
+          else a.push(x2, y1, z2);
+        });
+      }
+      return o;
+    };
+    /* bevelled extrusion, with holes: C[0] is the outline, the rest are holes */
+    o.bev = function (C, z0, z1, b, face, side, edge) {
+      C = C.map(function (P, i) {
+        return (area(P) > 0) === (i === 0) ? P : P.slice().reverse();
+      });
+      var N = C.map(function (P) {
+          return off(P, b);
+        }),
+        J = join(N[0], N.slice(1)),
+        K = join(C[0], C.slice(1));
+      ear(J).forEach(function (t) {
+        var A = J[t[0]], B = J[t[1]], D = J[t[2]];
+        o.tri([A[0], A[1], z1], [B[0], B[1], z1], [D[0], D[1], z1], face);
+      });
+      ear(K).forEach(function (t) {
+        var A = K[t[0]], B = K[t[1]], D = K[t[2]];
+        o.tri([D[0], D[1], z0], [B[0], B[1], z0], [A[0], A[1], z0], side);
+      });
+      C.forEach(function (P, c) {
+        for (var i = 0; i < P.length; i++) {
+          var j = (i + 1) % P.length, p = P[i], q = P[j], r = N[c][i], s = N[c][j], y = z1 - b;
+          o.tri([p[0], p[1], z0], [q[0], q[1], z0], [q[0], q[1], y], side);
+          o.tri([p[0], p[1], z0], [q[0], q[1], y], [p[0], p[1], y], side);
+          o.tri([p[0], p[1], y], [q[0], q[1], y], [s[0], s[1], z1], edge || face);
+          o.tri([p[0], p[1], y], [s[0], s[1], z1], [r[0], r[1], z1], edge || face);
+        }
+      });
+      return o;
+    };
+    return o;
+  }
+  function area(P) {
+    var A = 0;
+    P.forEach(function (p, i) {
+      var q = P[(i + 1) % P.length];
+      A += p[0] * q[1] - q[0] * p[1];
+    });
+    return A;
+  }
+  function off(P, b) {
+    var n = P.length;
+    return P.map(function (p, i) {
+      var a = P[(i + n - 1) % n],
+        c = P[(i + 1) % n],
+        u = [p[0] - a[0], p[1] - a[1]],
+        v = [c[0] - p[0], c[1] - p[1]],
+        k = Math.hypot(u[0], u[1]),
+        l = Math.hypot(v[0], v[1]),
+        x = -u[1] / k,
+        y = u[0] / k,
+        X = -v[1] / l,
+        Y = v[0] / l,
+        d = Math.max(.4, 1 + x * X + y * Y);
+      return [p[0] + (x + X) * b / d, p[1] + (y + Y) * b / d];
+    });
+  }
+  function cross(a, b, c, d) {
+    return cr(a, b, c) * cr(a, b, d) < -1e-12 && cr(c, d, a) * cr(c, d, b) < -1e-12;
+  }
+  function join(P, Hs) {
+    Hs.forEach(function (H) {
+      var m = null;
+      P.forEach(function (p, i) {
+        if (
+          P.some(function (q, k) {
+            return k !== i && same(p, q);
+          })
+        ) return;
+        H.forEach(function (h, j) {
+          var d = Math.hypot(p[0] - h[0], p[1] - h[1]);
+          if (m && d >= m[0]) return;
+          if (
+            [P].concat(Hs).some(function (Q) {
+              return Q.some(function (q, k) {
+                return cross(p, h, q, Q[(k + 1) % Q.length]);
+              });
+            })
+          ) return;
+          m = [d, i, j];
+        });
+      });
+      P = P.slice(0, m[1] + 1).concat(H.slice(m[2]), H.slice(0, m[2] + 1), P.slice(m[1]));
+    });
+    return P;
+  }
+  function mixc(a, b, t) {
+    a = hx(a);
+    b = hx(b);
+    t = Math.max(0, Math.min(1, t));
+    return [0, 1, 2].map(function (i) {
+      return a[i] + (b[i] - a[i]) * t;
+    });
+  }
+  K3.Mo = Mo;
+  var LET = {
+    B: ["1111110", "1100011", "1111110", "1100011", "1111110"],
+    A: ["0111110", "1100011", "1111111", "1100011", "1100011"],
+    S: ["1111111", "1100000", "1111111", "0000011", "1111111"],
+    H: ["1100011", "1100011", "1111111", "1100011", "1100011"],
+  };
+  K3.LET = LET;
+  /* The wordmark: cut like the logo of a snowboard game, 10 units tall, leaning forward.
+   o outline, h holes, s the ledges where snow can lie [x0,x1,y], i icicles [x,y,length] */
+  var TY = {
+    B: {
+      w: 7.5,
+      g: .55,
+      o: [[0, 0], [5.6, 0], [7.5, 1.9], [7.5, 4], [6.3, 5.2], [7.1, 6.1], [7.1, 8.4], [5.5, 10], [0, 10], [.9, 7.6], [0, 7.6]].filter(
+        function (p, i) {
+          return i < 9;
+        },
+      ),
+      h: [[[2.6, 2.3], [4.4, 2.3], [4.9, 2.8], [4.9, 3.7], [4.4, 4.2], [2.6, 4.2]], [[2.6, 6.2], [4.1, 6.2], [4.6, 6.7], [4.6, 7.3], [4.1, 7.8], [
+        2.6,
+        7.8,
+      ]]],
+      s: [[0, 5.5, 10], [2.6, 4.4, 2.3], [2.6, 4.1, 6.2]],
+      i: [[3.1, 7.8, .9]],
+    },
+    A: {
+      w: 9,
+      g: .35,
+      o: [[0, 0], [2.8, 0], [3.45, 2.2], [5.55, 2.2], [6.2, 0], [9, 0], [6.1, 10], [2.9, 10]],
+      h: [[[4.05, 4.3], [4.95, 4.3], [4.7, 7.3], [4.3, 7.3]]],
+      s: [[2.9, 6.1, 10]],
+      i: [[4, 2.2, 1], [4.7, 2.2, .6]],
+    },
+    S: {
+      w: 7.6,
+      g: 1.15,
+      o: [
+        [0, 0],
+        [5.7, 0],
+        [7.5, 1.8],
+        [7.5, 4.4],
+        [5.8, 6.1],
+        [2.7, 6.1],
+        [2.7, 7.6],
+        [6.7, 7.6],
+        [7.6, 10],
+        [1.7, 10],
+        [0, 8.3],
+        [0, 5.6],
+        [1.7, 3.9],
+        [4.8, 3.9],
+        [4.8, 2.4],
+        [.9, 2.4],
+      ],
+      h: [],
+      s: [[1.7, 7.6, 10], [2.7, 5.8, 6.1], [.9, 4.8, 2.4]],
+      i: [[5.4, 7.6, .8], [4.8, 7.6, .5], [2.5, 3.9, .7]],
+    },
+    H: {
+      w: 7.8,
+      g: 0,
+      o: [[0, 0], [2.7, 0], [2.7, 3.8], [5.1, 3.8], [5.1, 0], [7.8, 0], [7.8, 10], [5.1, 10], [5.1, 6.2], [2.7, 6.2], [2.7, 10], [0, 10]],
+      h: [],
+      s: [[0, 2.7, 10], [5.1, 7.8, 10], [2.7, 5.1, 6.2]],
+      i: [[3.4, 3.8, .9], [4.2, 3.8, .5]],
+    },
+  };
+  var LEAN = .17,
+    U = .222,
+    WT = "BASH".split("").reduce(function (a, l) {
+      return a + TY[l].w + TY[l].g;
+    }, 0);
+  function lean(p) {
+    return [p[0] + p[1] * LEAN, p[1]];
+  }
+  function snow(w, h, drip, sd, z0, z1) {
+    var P = [], n = Math.max(4, Math.round(w / .17)), i, t;
+    for (i = 0; i <= n; i++) P.push([i / n * w, i === 0 || i === n ? -.01 : -drip * (.15 + .85 * h2(i, sd))]);
+    for (i = n; i >= 0; i--) {
+      t = i / n;
+      P.push([t * w, h * Math.pow(Math.sin(Math.PI * (.07 + .86 * t)), .55) * (.78 + .44 * h2(i, sd + 5))]);
+    }
+    return Mo().bev(
+      [P],
+      z0,
+      z1,
+      h * .15,
+      function (p) {
+        return mixc("#b4d3ea", "#ffffff", (p[1] + drip) / (drip + h * .35));
+      },
+      "#dce9f4",
+      "#ffffff",
+    );
+  }
+  /* one entry per letter, standing on its own base so it can hop */
+  K3.wordmark = function () {
+    var x = -(WT + 10 * LEAN) / 2, out = [];
+    "BASH".split("").forEach(function (l, n) {
+      var L = TY[l],
+        c = x + L.w / 2,
+        T = function (P) {
+          return P.map(function (p) {
+            p = lean(p);
+            return [(p[0] + x - c) * U, p[1] * U];
+          });
+        };
+      var m = Mo().bev([T(L.o)].concat(L.h.map(T)), -.62, .42, .075, function (p) {
+        var t = p[1] / (10 * U);
+        return t > .5 ? mixc("#8fd3ff", "#d8f2ff", (t - .5) * 2) : mixc("#3f8fd0", "#8fd3ff", t * 2);
+      }, function (p) {
+        return mixc("#0f2f50", "#2a6a9f", p[1] / (10 * U));
+      }, function (p) {
+        return mixc("#69b7ee", "#ffffff", p[1] / (10 * U));
+      });
+      L.i.forEach(function (q) {
+        var p = T([[q[0], q[1]]])[0];
+        m.cone(p[0], p[1] + .02, .2, .055, -q[2] * U * 1.25, 5, "#e4f5ff");
+      });
+      out.push({
+        m: m,
+        x: c * U,
+        w: L.w * U,
+        caps: L.s.map(function (s, k) {
+          var a = T([[s[0], s[2]]])[0], w = (s[1] - s[0]) * U, big = s[2] > 9;
+          return {
+            x: a[0] - (big ? .07 : 0),
+            y: a[1] - .01,
+            m: snow(w + (big ? .14 : 0), big ? .21 : .13, big ? .15 : .05, n * 7 + k * 3, -.7, big ? .53 : .47),
+          };
+        }),
+      });
+      x += L.w + L.g;
+    });
+    return out;
+  };
+  /* the same letters, flat, to print on things */
+  function flat(o, P, z, c) {
+    if (area(P) < 0) P = P.slice().reverse();
+    ear(P).forEach(function (t) {
+      var A = P[t[0]], B = P[t[1]], D = P[t[2]];
+      o.tri([A[0], A[1], z], [B[0], B[1], z], [D[0], D[1], z], c);
+    });
+    return o;
+  }
+  function print(o, s, col, x, y, z, ry, rz) {
+    var m = Mo(), c = -(WT + 10 * LEAN) / 2;
+    "BASH".split("").forEach(function (l) {
+      var L = TY[l],
+        T = function (P) {
+          return P.map(function (p) {
+            p = lean(p);
+            return [(p[0] + c) * .1, (p[1] - 5) * .1];
+          });
+        };
+      flat(
+        m,
+        join(
+          T(L.o),
+          L.h.map(function (h) {
+            return area(h) < 0 ? T(h) : T(h).reverse();
+          }),
+        ),
+        0,
+        col,
+      );
+      c += L.w + L.g;
+    });
+    return o.put(m, x, y, z, s, ry, rz);
+  }
+  K3.arrow = Mo().bev(
+    [[[-.52, 0], [.02, -.52], [.02, -.22], [.5, -.22], [.5, .22], [.02, .22], [.02, .52]]],
+    -.16,
+    .16,
+    .07,
+    function (p) {
+      return mixc("#5fb0ea", "#b9e4ff", p[1] + .5);
+    },
+    "#1d4f7c",
+    function (p) {
+      return mixc("#7cc4f5", "#ffffff", p[1] + .5);
+    },
+  );
+  function deck(o, z) {
+    flat(o, [[-.27, .76], [.27, .76], [.04, 1.3]], z, "#8fd3ff");
+    flat(o, [[-.105, 1.02], [-.03, .95], [.04, 1.03], [.1, .96], [.142, 1.06], [.04, 1.3]], z + .004, "#ffffff");
+    flat(o, [[-.27, -.86], [.27, -.86], [.27, -.8], [-.27, -.8]], z, "#8fd3ff");
+    return flat(o, [[-.27, -1.06], [.27, -1.06], [.27, -.92], [-.27, -.92]], z, "#8fd3ff");
+  }
+  var board = function () {
+    var P = [], i, n = 9;
+    for (i = 0; i <= n; i++) {
+      var a = Math.PI * i / n;
+      P.push([Math.cos(a) * .33, 1.18 + Math.sin(a) * .3]);
+    }
+    P.push([-.27, 0]);
+    for (i = 0; i <= n; i++) {
+      a = Math.PI + Math.PI * i / n;
+      P.push([Math.cos(a) * .33, -1.18 + Math.sin(a) * .3]);
+    }
+    P.push([.27, 0]);
+    var o = Mo().bev(
+      [P],
+      -.035,
+      .04,
+      .02,
+      function (p) {
+        return mixc("#16263a", "#2f689a", p[1] / 2.9 + .5);
+      },
+      "#e6eef5",
+      "#e6eef5",
+    );
+    [.55, -.55].forEach(function (y) {
+      o.box(0, y, .07, .5, .3, .06, "#3a4452", "#4c596b").box(-.2, y, .2, .07, .32, .26, "#aab4c2").box(0, y + .03, .32, .42, .09, .07, "#e8505b")
+        .box(0, y - .1, .27, .42, .07, .07, "#e8505b");
+    });
+    return o;
+  };
+  K3.board = board;
+  function fan(o, x, y, r, z) {
+    return o.drum(x, y, r, z, z + .04, 8, "#1b222c", "#1b222c");
+  }
+  function blades(k, x, y, r, z) {
+    return {
+      k: k,
+      spin: [x, y, .11],
+      m: Mo().box(x, y, z + .05, r * 1.6, r * .3, .03, "#8fd3ff").box(x, y, z + .05, r * .3, r * 1.6, .03, "#8fd3ff"),
+    };
+  }
+  function reel(x) {
+    return {
+      spin: [x, .08, -.05],
+      m: Mo().drum(x, .08, .115, .12, .17, 8, "#ffffff").box(x, .08, .17, .17, .045, .03, "#1b222c").box(x, .08, .17, .045, .17, .03, "#1b222c"),
+    };
+  }
+  K3.files = [[
+    {
+      id: "about",
+      n: "About me",
+      t: "Some random dude, idk.",
+      parts: [{ m: board() }, { dec: 1, m: deck(Mo(), .041) }, { dec: -1, m: print(Mo(), .54, "#2f7fc0", 0, 0, -.036, 3.14159, 1.5708) }, {
+        dec: 1,
+        near: 2,
+        m: print(Mo(), .165, "#e8f7ff", 0, -.03, .041, 0, 1.5708),
+      }],
+      tilt: .22,
+      s: .58,
+      S: 1.5,
+    },
+    {
+      id: "setup",
+      n: "Setup",
+      t: "What I play and build on.",
+      s: .86,
+      S: 1,
+      sway: 1,
+      parts: [
+        {
+          m: Mo().box(-.3, .2, -.36, 1.12, 1.3, .08, "#8a97a8", "#56627a").box(-.3, -.43, 0, 1.12, .07, .8, "#a9b5c4").box(
+            -.3,
+            .86,
+            0,
+            1.12,
+            .07,
+            .8,
+            "#a9b5c4",
+          ).box(-.83, .2, 0, .06, 1.3, .8, "#a9b5c4").box(-.36, .24, -.29, .86, .98, .05, "#245a4c"),
+        },
+        { k: "cpu", m: fan(Mo().box(-.42, .48, -.18, .36, .36, .2, "#c3ccd8"), -.42, .48, .16, -.08) },
+        blades("cpu", -.42, .48, .16, -.08),
+        blades("gpu", -.56, 0, .12, .12),
+        blades("gpu", -.14, 0, .12, .12),
+        { k: "ram", m: Mo().box(-.12, .48, -.18, .05, .44, .18, "#e8505b").box(-.02, .48, -.18, .05, .44, .18, "#e8505b") },
+        { k: "gpu", m: fan(fan(Mo().box(-.34, .0, -.05, .92, .3, .34, "#39424f", "#4c596b"), -.56, 0, .12, .12), -.14, 0, .12, .12) },
+        {
+          k: "key",
+          m: (function () {
+            var o = Mo().box(.0, -.62, .72, 1.1, .1, .4, "#c9d2dc", "#e6ebf1");
+            for (var r = 0; r < 3; r++) {
+              for (var c = 0; c < 9; c++) {
+                o.box(-.46 + c * .115, -.55, .6 + r * .12, .085, .05, .085, r === 1 && c === 4 ? "#8fd3ff" : "#56627a");
+              }
+            }
+            return o;
+          })(),
+        },
+        { k: "mouse", m: Mo().box(.86, -.61, .74, .2, .12, .32, "#f2f5f8").box(.86, -.54, .64, .03, .04, .1, "#e8505b") },
+      ],
+    },
+    {
+      id: "geng-fi",
+      n: "geng-fi",
+      t: "My YouTube Music app for gaming.",
+      parts: [
+        {
+          m: Mo().box(0, 0, 0, 1.5, .96, .2, "#dfe6ee", "#f2f5f8").box(0, .1, .11, 1.26, .5, .03, "#8fd3ff").box(
+            0,
+            .08,
+            .13,
+            .72,
+            .26,
+            .03,
+            "#1b222c",
+          ).box(0, -.36, .12, .86, .18, .05, "#aab4c2").box(0, .28, .13, 1.0, .05, .02, "#1b222c"),
+        },
+        reel(-.22),
+        reel(.22),
+      ],
+    },
+    {
+      id: "videos",
+      n: "Videos",
+      t: "Im too lazy to start :p",
+      parts: [{
+        m: Mo().box(0, -.08, 0, 1.4, 1.05, .7, "#7a5236", "#8d6243").box(-.16, -.06, .35, 1.0, .84, .05, "#15171f").box(
+          -.16,
+          -.06,
+          .38,
+          .86,
+          .7,
+          .04,
+          [2, 0, 0],
+        ).box(.53, .16, .37, .14, .14, .08, "#d8d2c0").box(.53, -.06, .37, .14, .14, .08, "#d8d2c0").box(.53, -.33, .36, .18, .22, .03, "#3c2a1e").ex(
+          [[-.02, .44], [.03, .44], [-.42, .98], [-.47, .95]],
+          -.03,
+          .03,
+          "#b9bdc9",
+        ).ex([[-.03, .44], [.02, .44], [.47, .95], [.42, .98]], -.03, .03, "#b9bdc9"),
+      }],
+    },
+    {
+      id: "tiktok",
+      n: "TikTok",
+      t: "@yupbash",
+      s: .95,
+      parts: [{
+        m: (function () {
+          var o = Mo(),
+            N = function (d, z, k) {
+              o.ex(
+                [[.0 + d, .9], [.24 + d, .9], [.34 + d, .62], [.66 + d, .46], [.66 + d, .2], [.24 + d, .3], [.24 + d, -.5], [.0 + d, -.5]],
+                z,
+                z + .14,
+                k,
+              );
+              o.drum(-.18 + d, -.5, .42, z, z + .14, 9, k);
+            };
+          N(-.07, -.2, "#25f4ee");
+          N(.07, -.06, "#fe2c55");
+          N(0, .08, "#f4f5fa");
+          return o;
+        })(),
+      }],
+    },
+    {
+      id: "instagram",
+      n: "Instagram",
+      t: "@yupbash",
+      parts: [{
+        m: Mo().box(0, -.05, 0, 1.3, .96, .42, "#c92f7e", "#e1408f").box(0, .49, 0, 1.3, .14, .42, "#f08a3c").box(
+          -.38,
+          .62,
+          0,
+          .3,
+          .13,
+          .3,
+          "#2a2e3c",
+        ).drum(0, -.08, .4, .2, .34, 10, "#d9dce6").drum(0, -.08, .29, .34, .42, 10, "#22252f", "#3c57c9").box(
+          .47,
+          .3,
+          .22,
+          .17,
+          .12,
+          .04,
+          "#fff6cf",
+        ),
+      }],
+    },
+    {
+      id: "discord",
+      n: "Discord",
+      t: "Come say hi.",
+      parts: [{
+        m: Mo().ex(
+          [[-.75, .25], [-.52, .55], [.52, .55], [.75, .25], [.86, -.5], [.6, -.62], [.36, -.22], [-.36, -.22], [-.6, -.62], [-.86, -.5]],
+          -.17,
+          .17,
+          "#4350d6",
+          "#5865f2",
+        ).box(-.42, .2, .19, .3, .1, .05, "#eef0ff").box(-.42, .2, .19, .1, .3, .05, "#eef0ff").drum(.36, .12, .08, .17, .23, 6, "#ffd34d").drum(
+          .53,
+          .26,
+          .08,
+          .17,
+          .23,
+          6,
+          "#ff5468",
+        ).drum(-.16, -.05, .12, .17, .3, 8, "#23284f").drum(.16, -.05, .12, .17, .3, 8, "#23284f"),
+      }],
+    },
+    {
+      id: "email",
+      n: "Email",
+      t: "yupbash@gmail.com",
+      parts: [{
+        m: Mo().box(0, 0, 0, 1.5, .98, .16, "#cfd3df", "#eef0f6").ex(
+          [[-.75, .49], [0, -.1], [.75, .49], [.75, .4], [0, -.2], [-.75, .4]],
+          .08,
+          .13,
+          "#9aa2b8",
+          "#b4bbcd",
+        ).drum(0, -.12, .15, .1, .19, 8, "#b01f35", "#e23b52"),
+      }],
+    },
+  ], [
+    {
+      id: "corrupted",
+      n: "Corrupted data",
+      t: "This file is damaged.",
+      bad: 1,
+      S: .88,
+      parts: [{
+        m: (function () {
+          var o = Mo(), K = ["#5c6779", "#4a5466", "#6f7b8f", "#5c6779", [2, 0, 0], "#e23bd0"];
+          for (var x = 0; x < 3; x++) {
+            for (var y = 0; y < 3; y++) {
+              for (var z = 0; z < 3; z++) {
+                var a = h2(x * 3 + y, z + 4), b = h2(z * 5 + x, y + 9);
+                if (a > .9 || (x === 1 && y === 1 && z === 1)) continue;
+                var j = b > .72 ? .12 : 0;
+                o.box(
+                  (x - 1) * .33 + (a > .5 ? j : 0),
+                  (y - 1) * .33 + (a < .3 ? j : 0),
+                  (z - 1) * .33 + j,
+                  .325,
+                  .325,
+                  .325,
+                  K[Math.min(5, b * 6.2 | 0)],
+                );
+              }
+            }
+          }
+          return o;
+        })(),
+      }],
+      alt: [{
+        m: Mo().box(0, -.2, 0, 1.5, .7, .9, "#3f4a3c", "#56634f").box(-.45, -.2, .46, .16, .72, .04, "#e08a2e").box(
+          .45,
+          -.2,
+          .46,
+          .16,
+          .72,
+          .04,
+          "#e08a2e",
+        ).box(0, -.02, .47, .22, .2, .05, "#c3ccd8").box(0, .17, 0, 1.36, .06, .76, [1, 2, 0]),
+      }, {
+        lid: 1,
+        m: Mo().box(0, .12, .45, 1.54, .24, .94, "#4b5847", "#66755e").box(-.45, .12, .93, .16, .25, .03, "#e08a2e").box(
+          .45,
+          .12,
+          .93,
+          .16,
+          .25,
+          .03,
+          "#e08a2e",
+        ),
+      }],
+    },
+    {
+      id: "drop-in",
+      n: "Drop in",
+      t: "One slope, your best score.",
+      parts: [{
+        m: (function () {
+          var P = [[-.82, .28], [-.62, .44], [.62, .44], [.82, .28], [.82, -.14], [.56, -.42], [.2, -.42], [0, -.22], [-.2, -.42], [-.56, -.42], [
+            -.82,
+            -.14,
+          ]];
+          return Mo().box(0, .04, -.34, 1.74, .32, .12, "#c33b47", "#e8505b").bev([P], -.3, .14, .06, "#e6eef5", "#aab4c2", "#ffffff").bev(
+            [off(area(P) > 0 ? P : P.slice().reverse(), .12)],
+            .1,
+            .22,
+            .05,
+            function (p) {
+              return p[0] * .6 + p[1] > .12 ? [.9, .97, 1] : mixc("#2f7fc0", "#8fd3ff", p[1] + .6);
+            },
+            "#1b222c",
+            function (p) {
+              return mixc("#3f8fd0", "#d8f2ff", p[1] + .6);
+            },
+          );
+        })(),
+      }],
+    },
+    {
+      id: "mines",
+      n: "Mines",
+      t: "8 by 8, 10 of them.",
+      parts: [{
+        m: (function () {
+          var o = Mo(), n = 8, R = .52, i, j;
+          function q(a, b) {
+            return [Math.cos(b) * Math.sin(a) * R, Math.sin(b) * R, Math.cos(b) * Math.cos(a) * R];
+          }
+          for (i = 0; i < n; i++) {
+            for (j = 0; j < 5; j++) {
+              var a = i / n * 6.2832, b = (i + 1) / n * 6.2832, c = -1.5708 + j * .6283, d = c + .6283;
+              o.tri(q(a, c), q(b, c), q(b, d), "#39424f").tri(q(a, c), q(b, d), q(a, d), "#39424f");
+            }
+          }
+          [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]].forEach(function (p) {
+            o.box(p[0] * .58, p[1] * .58, 0, .14, .14, .14, "#aab4c2");
+          });
+          return o.box(0, 0, .58, .14, .14, .14, "#e8505b").box(0, 0, -.58, .14, .14, .14, "#aab4c2");
+        })(),
+      }],
+    },
+  ]];
+  /* ---- the mountain ---- */
+  function h2(x, y) {
+    var n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  function vn(x, y) {
+    var i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
+    u = u * u * (3 - 2 * u);
+    v = v * v * (3 - 2 * v);
+    return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v;
+  }
+  function ht(x, z) {
+    var far = Math.max(0, (-z - 9) / 46), r = 1 - Math.abs(vn(x * .07 + 3, z * .07) * 2 - 1), q = 1 - Math.abs(vn(x * .16, z * .16 + 9) * 2 - 1);
+    var h = Math.pow(far, 1.15) * (r * 15 + q * 5);
+    [[11, -37, 19, 13], [-15, -43, 17, 15], [33, -46, 14, 14], [-36, -40, 12, 13]].forEach(function (p) {
+      var d = Math.hypot(x - p[0], z - p[1]);
+      h = Math.max(h, p[2] * (1 - d / p[3]) + (q - .5) * 3.4);
+    });
+    var near = Math.min(1, Math.max(0, (Math.hypot(x * .7, z * 1.4) - 4.5) / 7));
+    return h + near * (vn(x * .22 + 7, z * .22) * 1.7 - .5) + (z > 7.5 ? -.05 * (z - 7.5) : 0);
+  }
+  K3.ht = ht;
+  function liftX(z) {
+    return 7.6 + (-7 - z) * .16;
+  }
+  function runX(z) {
+    var t = Math.max(0, Math.min(1, (-z) / 25));
+    return 4.6 + t * 3.2 + Math.sin(z * .55) * (.35 + t * 1.9);
+  }
+  K3.lift = [];
+  for (var li = 0; li < 6; li++) {
+    var lz = -7 - li * 4.6, lx = liftX(lz);
+    K3.lift.push([lx, ht(lx, lz) + 2.35, lz]);
+  }
+  K3.chair = Mo().box(0, -.28, 0, .05, .56, .05, "#10151c").box(0, -.62, .05, .62, .08, .26, "#e8505b").box(0, -.46, -.08, .62, .3, .06, "#c33b47");
+  K3.lines = function () {
+    var o = Mo(), z, i;
+    function seg(a, b, c) {
+      [a, b].forEach(function (p) {
+        c = hx(c);
+        o.d.push(p[0], p[1], p[2], c[0], c[1], c[2], 0, 1, .4);
+      });
+    }
+    for (i = 0; i < 5; i++) {
+      [-.55, .55].forEach(function (s) {
+        var a = K3.lift[i], b = K3.lift[i + 1];
+        seg([a[0] + s, a[1], a[2]], [b[0] + s, b[1], b[2]], "#1b222c");
+      });
+    }
+    for (z = -25; z < .1; z += .4) {
+      [-.09, .09].forEach(function (s) {
+        seg([runX(z) + s, ht(runX(z), z) + .1, z], [runX(z + .4) + s, ht(runX(z + .4), z + .4) + .1, z + .4], "#6f8aa8");
+      });
+    }
+    return o;
+  };
+  K3.deck = deck;
+  K3.print = print;
+  K3.world = function () {
+    var o = Mo(), st = 2, x, z;
+    function P(i, j) {
+      var X = i * st + (h2(i, j) - .5) * 1.1, Z = j * st + (h2(j, i) - .5) * 1.1;
+      return [X, ht(X, Z), Z];
+    }
+    function face(a, b, c) {
+      var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+        v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]],
+        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+        l = Math.hypot(n[0], n[1], n[2]),
+        up = n[1] / l;
+      o.tri(a, b, c, up > .62 - .1 * h2(a[0], a[2]) ? "#c9d8e8" : up > .45 ? "#7f8fa3" : "#3a4656");
+    }
+    for (z = -29; z < 14; z++) {
+      for (x = -26; x < 26; x++) {
+        var a = P(x, z), b = P(x + 1, z), c = P(x + 1, z + 1), d = P(x, z + 1);
+        face(a, d, c);
+        face(a, c, b);
+      }
+    }
+    for (var i = 0; i < 74; i++) {
+      var X = (h2(i, 3) - .5) * 46, Z = -26 + h2(i, 8) * 29;
+      if (Math.abs(X) < 5.4 && Z > -9) continue;
+      if (Z > -34 && Z < -4 && Math.abs(X - liftX(Z)) < 1.9) continue;
+      if (Math.abs(X - runX(Z)) < 1.1) continue;
+      if (Math.abs(X + 7.7) < 2.7 && Z > -8.5 && Z < 0) continue;
+      var y = ht(X, Z) - .1, s = .8 + h2(i, 5) * .9;
+      o.box(X, y + .15 * s, Z, .16 * s, .4 * s, .16 * s, "#4a3b30");
+      o.cone(X, y + .3 * s, Z, .72 * s, 1.1 * s, 6, "#31505a").cone(X, y + .95 * s, Z, .55 * s, .95 * s, 6, "#3d6470").cone(
+        X,
+        y + 1.5 * s,
+        Z,
+        .36 * s,
+        .8 * s,
+        6,
+        "#e3edf6",
+      );
+    }
+    var cy = ht(-7.7, -6) - .15;
+    var cb = Mo().box(0, .62, 0, 2.1, 1.24, 1.5, "#6d4a34", "#7c573d").ex([[-1.3, 1.15], [1.3, 1.15], [0, 2.05]], -.98, .98, "#e6eff7").box(
+      -.45,
+      .68,
+      .76,
+      .5,
+      .46,
+      .04,
+      [1, 2, 0],
+    ).box(.5, .5, .76, .46, .96, .04, "#3f2a1d").box(.62, 1.9, -.3, .26, .7, .26, "#4b5563");
+    o.put(cb, -7.7, cy, -6, 1.05, .5);
+    o.put(deck(board(), .075), 4.6, 1.0, .35, .92, -.5, .14);
+    K3.lift.forEach(function (p) {
+      var g = p[1] - 2.35;
+      o.box(p[0], g + 1.15, p[2], .16, 2.5, .16, "#39424f").box(p[0], p[1], p[2], 1.35, .12, .14, "#39424f");
+    });
+    [[-2.6, 3.9, .2, 3], [1.5, 4.6, .24, 8], [4.7, 1.6, .2, 12]].forEach(function (q) {
+      var P = [], n = 9, i;
+      P.push([q[0] - q[1] / 2, -.5]);
+      P.push([q[0] + q[1] / 2, -.5]);
+      for (i = n; i >= 0; i--) P.push([q[0] - q[1] / 2 + q[1] * i / n, -.2 + q[2] * Math.sin(Math.PI * i / n) * (.7 + .6 * h2(i, q[3]))]);
+      o.bev([P], -.8, .95, .16, "#c9d8e8", "#c9d8e8");
+    });
+    return o;
+  };
+  /* flat pixel version for the corner, snow included */
+  K3.logo = function () {
+    var q = 1.7,
+      c = document.createElement("canvas"),
+      W = c.width = Math.ceil((WT + 10 * LEAN) * q) + 3,
+      H = c.height = 21,
+      x = c.getContext("2d"),
+      cx = 1;
+    "BASH".split("").forEach(function (l) {
+      var L = TY[l];
+      x.beginPath();
+      [L.o].concat(L.h).forEach(function (P) {
+        P.forEach(function (p, i) {
+          p = lean(p);
+          x[i ? "lineTo" : "moveTo"](1 + (p[0] + cx - 1) * q, H - 2 - p[1] * q);
+        });
+        x.closePath();
+      });
+      x.fill("evenodd");
+      cx += L.w + L.g;
+    });
+    var A = x.getImageData(0, 0, W, H).data,
+      on = function (i, j) {
+        return i >= 0 && j >= 0 && i < W && j < H && A[(j * W + i) * 4 + 3] > 115;
+      };
+    x.clearRect(0, 0, W, H);
+    for (var j = 0; j < H; j++) {
+      for (var i = 0; i < W; i++) {
+        var k = null;
+        if (on(i, j)) {
+          k = j < 8 ? "#c4e9ff" : j < 14 ? "#8fd3ff" : "#559fd9";
+          if (!on(i, j - 1) && on(i, j + 1)) k = "#fff";
+          else if (!on(i, j - 2) && j < 5 && h2(i, 3) > .5) k = "#fff";
+        } else if (on(i, j + 1) && j < 3 && h2(i >> 1, 8) > .35) k = "#fff";
+        else if (on(i - 1, j - 1)) k = "#1d4f7c";
+        if (k) {
+          x.fillStyle = k;
+          x.fillRect(i, j, 1, 1);
+        }
+      }
+    }
+    return c;
+  };
+  K3.card = function () {
+    var c = document.createElement("canvas"),
+      x = c.getContext("2d"),
+      R = [
+        "..11111111..",
+        ".1222222221.",
+        "122222222221",
+        "123333333321",
+        "123444444321",
+        "123444444321",
+        "123333333321",
+        "122222222221",
+        "122122122121",
+        "122122122121",
+        "122122122121",
+        "111111111111",
+      ],
+      K = { 1: "#5d6878", 2: "#aab4c2", 3: "#dfe6ee", 4: "#8fd3ff" };
+    c.width = c.height = 12;
+    R.forEach(function (r, j) {
+      for (var i = 0; i < 12; i++) {
+        if (K[r[i]]) {
+          x.fillStyle = K[r[i]];
+          x.fillRect(i, j, 1, 1);
+        }
+      }
+    });
+    return c;
+  };
+})();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add a TikTok video to the home page "Latest videos" section.
+"""Add a TikTok video to the "Videos" file of the memory card.
 
 Usage (from the repo root):
     python3 tools/add-video.py https://www.tiktok.com/@yupbash/video/1234567890

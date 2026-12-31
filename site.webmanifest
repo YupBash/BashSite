@@ -3,8 +3,8 @@
   "short_name": "BASH",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#07050c",
-  "theme_color": "#1a0d3d",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
   "icons": [
     {
       "src": "/assets/icon-192.png",

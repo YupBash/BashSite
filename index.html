@@ -2,49 +2,40 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.steamstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>BASH — Official Site</title>
-<meta name="description" content="BASH's official website (yupbash.vip). Socials, FAQ, and everything about BASH in one place.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BASH (yupbash)</title>
+<meta name="description" content="BASH's memory card: who he is, his setup, geng-fi, his socials, and a snowboard run.">
 <link rel="canonical" href="https://yupbash.vip/">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://yupbash.vip/">
 <meta property="og:title" content="BASH">
 <meta property="og:site_name" content="BASH">
-<meta property="og:description" content="I can't get myself out of gambling.">
+<meta property="og:description" content="just a random guy who likes building what he likes.">
 <meta property="og:image" content="https://yupbash.vip/assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="BASH in big ice letters covered in snow, in a mountain valley at night">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="BASH">
-<meta name="twitter:description" content="I can't get myself out of gambling.">
-<meta name="twitter:image" content="https://yupbash.vip/assets/og-image.jpg">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
 <link rel="apple-touch-icon" href="/assets/favicon-180.png">
-<meta name="theme-color" content="#1a0d3d">
 <link rel="manifest" href="/site.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0d10">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BASH">
-<script src="/assets/favicon-anim.js" defer></script>
-<script>try{if(localStorage.getItem("bash_v3_entered")==="1")document.documentElement.classList.add("was-entered")}catch(e){}</script>
-<script src="/assets/js/site.js" defer></script>
-<script src="/assets/js/audio.js" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="/assets/js/chrome.js" defer></script>
-<script src="/assets/js/mercure.js" defer></script>
-<script src="/assets/js/home.js" defer></script>
-<script src="/assets/js/minesweeper.js" defer></script>
-<script src="/assets/js/ascii-windows.js?v=3" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:ital,wdth,wght@1,50..150,100..900&family=Chakra+Petch:ital,wght@0,400;0,600;1,500;1,600&family=Martian+Mono:wdth,wght@75..112.5,300..700&family=Permanent+Marker&display=swap">
-<link rel="stylesheet" href="/assets/css/tokens.css">
+<!-- One font, only the characters the page uses. A new character in the text has to be added to this address. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=block&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789%20.,:;?!'%22@()/-~$[]%25_%3C%3E%2B=*%23%26%E2%86%90%E2%86%91%E2%86%92%E2%86%93">
 <link rel="stylesheet" href="/assets/css/base.css">
-<link rel="stylesheet" href="/assets/css/mercure.css">
 <link rel="stylesheet" href="/assets/css/home.css">
-<link rel="stylesheet" href="/assets/css/ascii-windows.css?v=3">
+<script src="/assets/favicon-anim.js" defer></script>
+<script src="/assets/js/models.js" defer></script>
+<script src="/assets/js/home.js" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -53,254 +44,121 @@
   "alternateName": ["yupbash", "bashyup"],
   "url": "https://yupbash.vip/",
   "sameAs": [
+    "https://github.com/YupBash",
     "https://discordapp.com/users/852685497108267019",
     "https://www.tiktok.com/@yupbash",
     "https://www.instagram.com/yupbash"
   ]
 }
 </script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "Who are you?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Some random dude, idk."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Where can I follow you?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Discord, TikTok and Instagram are up in the top right, and in the Socials section below."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How often do you post?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Im too lazy to start :p"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "About me",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "I'm 21 and I'm from Belgium."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How can I contact you?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "yupbash@gmail.com"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What gear do you use?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Processor: Ryzen 7 5800X. Memory: 32 GB RAM. Graphics Card: RX 9070 XT. Mouse: WLMOUSE Beast X. Keyboard: Gravastar Mercury V60 Pro."
-      }
-    }
-  ]
-}
-</script>
 </head>
-<body>
-<div id="gate" class="gate" role="dialog" aria-modal="true" aria-label="Enter BASH">
-  <span class="gate-c a" aria-hidden="true"></span><span class="gate-c b" aria-hidden="true"></span>
-  <span class="gate-c c" aria-hidden="true"></span><span class="gate-c d" aria-hidden="true"></span>
-  <div class="gate-inner">
-    <button id="enterBtn" class="gate-start" type="button" data-label="START"><svg class="gate-colons" viewBox="0 0 20 27" aria-hidden="true" focusable="false"><circle cx="4" cy="5" r="3.6"/><circle cx="15" cy="5" r="3.6"/><circle cx="4" cy="20" r="3.6"/><circle cx="15" cy="20" r="3.6"/></svg><svg class="gate-play" viewBox="0 0 26 30" aria-hidden="true" focusable="false"><path d="M3 3 L23 15 L3 27 Z"/></svg><span class="gate-start-word chrome-text">START</span></button>
-    <button id="enterSilent" class="gate-silent" type="button">enter silently</button>
-    <pre id="bootLines" class="gate-boot" aria-live="polite"></pre>
-  </div>
-</div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="g-ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#cfe0ff"/><stop offset=".52" stop-color="#3b5591"/><stop offset=".62" stop-color="#d6e5ff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
-    <symbol id="i-discord" viewBox="0 0 24 24"><path fill="currentColor" d="M20.3 4.5a19.8 19.8 0 0 0-4.9-1.5l-.6 1.2a18.4 18.4 0 0 0-5.5 0L8.7 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a20 20 0 0 0 6 3l1.3-2c-.7-.2-1.3-.5-1.9-.9l.4-.3a14.2 14.2 0 0 0 12.1 0l.4.3c-.6.4-1.2.7-1.9.9l1.3 2a20 20 0 0 0 6-3c.5-5.1-.8-9.5-3.5-13.5ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></symbol>
-    <symbol id="i-tiktok" viewBox="0 0 24 24"><path fill="currentColor" d="M14 3v10.6a2.9 2.9 0 1 1-2.4-2.85V8.2A5.4 5.4 0 1 0 16.4 13.5V9.8a6.8 6.8 0 0 0 4.1 1.4V8.6a4.1 4.1 0 0 1-2.5-.9A4.3 4.3 0 0 1 16.4 4.2V3H14Z"/></symbol>
-    <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor"/></symbol>
-  </defs>
-</svg>
+<!-- "plain" stays on when there is no script or no WebGL: the page is then just the text of #plain. -->
+<body class="plain title">
+<canvas id="gl" aria-hidden="true"></canvas>
+<h1 class="sr">BASH</h1>
 
-<div class="backdrop" aria-hidden="true">
-  <svg class="swoosh" viewBox="0 0 1600 900" preserveAspectRatio="none" focusable="false">
-    <path d="M-60 700 C 380 520, 880 830, 1660 360"/>
-    <path d="M-60 250 C 520 110, 1020 430, 1660 150"/>
-    <path d="M180 960 C 620 600, 1120 650, 1660 830"/>
-  </svg>
-  <div class="horizon"></div>
+<div id="title">
+  <button id="start">Press start</button>
+  <p>just a random guy who likes building what he likes.</p>
 </div>
-<canvas id="chrome" aria-hidden="true"></canvas>
-<img class="chrome-fallback" src="/assets/chrome-fallback.webp" alt="" aria-hidden="true" loading="lazy" width="1200" height="1200">
 
-<header id="hud" class="hud">
-  <span class="hud-corner tl" aria-hidden="true"></span><span class="hud-corner tr" aria-hidden="true"></span>
-  <span class="hud-corner bl" aria-hidden="true"></span><span class="hud-corner br" aria-hidden="true"></span>
-  <div class="hud-row hud-top">
-    <button id="menuBtn" class="hud-pill" type="button" aria-controls="menu" aria-expanded="false" aria-label="Open menu"><span class="bars" aria-hidden="true"><b></b><b></b><b></b></span>Menu</button>
-    <span class="hud-line" aria-hidden="true"></span>
-    <span class="hud-site">::yupbash.vip</span>
-    <span class="hud-live"><i aria-hidden="true"></i>Online</span>
-    <span id="hudClock" class="hud-clock">00:00:00</span>
-    <span class="hud-line" aria-hidden="true"></span>
-    <button id="sfxBtn" class="hud-pill hud-sfx" type="button" aria-pressed="false">SFX OFF</button>
-    <nav class="hud-socials" aria-label="Socials">
-      <a class="hud-soc" data-brand="discord" href="https://discordapp.com/users/852685497108267019" target="_blank" rel="noopener" aria-label="Discord"><svg aria-hidden="true" focusable="false"><use href="#i-discord"/></svg></a>
-      <a class="hud-soc" data-brand="tiktok" href="https://www.tiktok.com/@yupbash" target="_blank" rel="noopener" aria-label="TikTok"><svg aria-hidden="true" focusable="false"><use href="#i-tiktok"/></svg></a>
-      <a class="hud-soc" data-brand="instagram" href="https://www.instagram.com/yupbash" target="_blank" rel="noopener" aria-label="Instagram"><svg aria-hidden="true" focusable="false"><use href="#i-instagram"/></svg></a>
-    </nav>
-  </div>
-  <div class="hud-vert" aria-hidden="true">BASH // content creator // est. 2024</div>
-  <div class="hud-ruler" aria-hidden="true"><span class="hud-mark"><span id="hudMarkY">Y.500</span></span></div>
-  <div class="hud-row hud-bottom">
-    <span id="hudCoords" class="hud-coords">X 0000 · Y 0000</span>
-    <span class="hud-fps">FPS <span id="hudFps">--</span></span>
-    <span class="hud-line" aria-hidden="true"></span>
-    <span class="hud-scroll" aria-hidden="true">Scroll <b>&gt;</b><b>&gt;</b><b>&gt;</b></span>
-    <span class="hud-line" aria-hidden="true"></span>
-    <span id="hudSection" class="hud-section">01 / 05 — HOME</span>
-    <span id="hudProgress" class="hud-progress" aria-hidden="true"><span></span></span>
+<header id="top">
+  <button id="home" aria-label="BASH, back to title screen"></button>
+  <div class="slots" role="tablist" aria-label="Memory card">
+    <button role="tab" data-slot="0">Slot 1</button>
+    <button role="tab" data-slot="1">Slot 2</button>
   </div>
 </header>
 
-<div id="menu" class="menu" role="dialog" aria-modal="true" aria-label="Menu">
-  <nav class="menu-inner" aria-label="Sections">
-    <ol class="menu-list">
-      <li><a class="menu-link" href="#home"><span class="menu-num">01</span> <span class="menu-name chrome-text">Home</span></a></li>
-      <li><a class="menu-link" href="#videos"><span class="menu-num">02</span> <span class="menu-name chrome-text">Videos</span></a></li>
-      <li><a class="menu-link" href="#about"><span class="menu-num">03</span> <span class="menu-name chrome-text">About</span></a></li>
-      <li><a class="menu-link" href="#socials"><span class="menu-num">04</span> <span class="menu-name chrome-text">Socials</span></a></li>
-      <li><a class="menu-link" href="#gamble"><span class="menu-num">05</span> <span class="menu-name chrome-text">Gamble</span></a></li>
-    </ol>
-  </nav>
-</div>
+<button id="back" aria-label="Back" title="Back" hidden></button>
+<nav id="files" aria-label="Files"></nav>
+<div id="info" aria-live="polite"><h2></h2><p></p></div>
+<main id="file" hidden><div class="panel"><h2></h2><div class="body"></div></div></main>
 
-<main id="main">
-  <section id="home" class="sec sec-home" aria-label="Home">
-    <div class="hero">
-      <h1 id="word" class="word" aria-label="BASH">
-        <svg class="colons" viewBox="0 0 20 27" aria-hidden="true" focusable="false"><circle cx="4" cy="5" r="3.6"/><circle cx="15" cy="5" r="3.6"/><circle cx="4" cy="20" r="3.6"/><circle cx="15" cy="20" r="3.6"/></svg>
-        <span class="stack" aria-hidden="true"><span class="layer chrome-text">BASH</span><span class="wstroke">BASH</span><span class="spec">BASH</span></span>
-      </h1>
-    </div>
-    <div class="character" aria-hidden="true"><img src="/assets/character.webp" alt="" draggable="false"></div>
-    <div class="ascii-layer" data-ascii-windows></div>
-  </section>
-
-  <section id="videos" class="sec sec-videos" aria-labelledby="videosTitle">
-    <div class="vids-pin">
-      <header class="sec-head center">
-        <p class="kicker">02 // @yupbash · TikTok</p>
-        <h2 id="videosTitle" class="sec-title chrome-text">Latest videos</h2>
-      </header>
-      <div class="vids"><div id="vidsRing" class="vids-ring"></div></div>
-    </div>
-  </section>
-
-  <section id="about" class="sec sec-about" aria-labelledby="aboutTitle">
-    <header class="sec-head center">
-      <p class="kicker">03 // profile</p>
-      <h2 id="aboutTitle" class="sec-title chrome-text">About &amp; setup</h2>
-    </header>
-    <div class="about-grid">
-      <article class="panel profile-card">
-        <span class="profile-shot"><img src="/assets/faq-character.webp" alt="" loading="lazy"></span>
-        <div>
-          <p class="profile-id">BASH · 21 · Belgium</p>
-          <p class="profile-quote">Some random dude, idk.</p>
-        </div>
-      </article>
-      <dl class="panel spec-sheet">
-        <div class="spec-row"><dt class="spec-label">Processor</dt><dd class="spec-value">Ryzen 7 5800X</dd></div>
-        <div class="spec-row"><dt class="spec-label">Memory</dt><dd class="spec-value">32 GB RAM</dd></div>
-        <div class="spec-row"><dt class="spec-label">Graphics Card</dt><dd class="spec-value">RX 9070 XT</dd></div>
-        <div class="spec-row"><dt class="spec-label">Mouse</dt><dd class="spec-value">WLMOUSE Beast X</dd></div>
-        <div class="spec-row"><dt class="spec-label">Keyboard</dt><dd class="spec-value">Gravastar Mercury V60 Pro</dd></div>
-      </dl>
-      <div class="faq">
-        <details class="faq-item"><summary>Who are you?</summary><div class="faq-answer">Some random dude, idk. <span class="faq-bomb" id="bombTrigger" role="button" tabindex="0" aria-label="Open mini minesweeper" title="???">💣</span></div></details>
-        <details class="faq-item"><summary>Where can I follow you?</summary><div class="faq-answer">Discord, TikTok and Instagram are up in the top right, and in the Socials section below.</div></details>
-        <details class="faq-item"><summary>How often do you post?</summary><div class="faq-answer">Im too lazy to start :p</div></details>
-        <details class="faq-item"><summary>About me</summary><div class="faq-answer">I'm 21 and I'm from Belgium.</div></details>
-        <details class="faq-item"><summary>How can I contact you?</summary><div class="faq-answer"><a href="mailto:yupbash@gmail.com">yupbash@gmail.com</a></div></details>
-        <details class="faq-item"><summary>What gear do you use?</summary><div class="faq-answer"><ul class="spec-list"><li><span class="spec-list-label">Processor</span> <span>Ryzen 7 5800X</span></li><li><span class="spec-list-label">Memory</span> <span>32 GB RAM</span></li><li><span class="spec-list-label">Graphics Card</span> <span>RX 9070 XT</span></li><li><span class="spec-list-label">Mouse</span> <span>WLMOUSE Beast X</span></li><li><span class="spec-list-label">Keyboard</span> <span>Gravastar Mercury V60 Pro</span></li></ul></div></details>
-      </div>
-    </div>
-  </section>
-
-  <section id="socials" class="sec sec-socials" aria-labelledby="socialsTitle">
-    <header class="sec-head center">
-      <p class="kicker">04 // signal</p>
-      <h2 id="socialsTitle" class="sec-title chrome-text">Socials &amp; contact</h2>
-    </header>
-    <div class="socials-orbs" aria-hidden="true"></div>
-    <nav class="socials-big" aria-label="Follow BASH">
-      <a class="social-big" data-brand="discord" href="https://discordapp.com/users/852685497108267019" target="_blank" rel="noopener" data-magnet><svg aria-hidden="true" focusable="false"><use href="#i-discord"/></svg><span>Discord</span></a>
-      <a class="social-big" data-brand="tiktok" href="https://www.tiktok.com/@yupbash" target="_blank" rel="noopener" data-magnet><svg aria-hidden="true" focusable="false"><use href="#i-tiktok"/></svg><span>TikTok</span></a>
-      <a class="social-big" data-brand="instagram" href="https://www.instagram.com/yupbash" target="_blank" rel="noopener" data-magnet><svg aria-hidden="true" focusable="false"><use href="#i-instagram"/></svg><span>Instagram</span></a>
-    </nav>
-    <div class="contact">
-      <span class="contact-label">Contact</span>
-      <a id="emailText" class="contact-email" href="mailto:yupbash@gmail.com">yupbash@gmail.com</a>
-      <button id="copyEmail" class="brk" type="button">Copy</button>
-    </div>
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  </section>
-
-  <section id="gamble" class="sec sec-gamble" aria-labelledby="gambleTitle">
-    <p class="kicker">05 // case simulator</p>
-    <h2 id="gambleTitle" class="gamble-title chrome-text">BASH ADDICTION</h2>
-    <a class="play-link" href="/cases/" data-magnet data-label="PLAY"><span class="chrome-text">PLAY</span></a>
-  </section>
-</main>
-
-<footer id="outro" class="outro">
-  <h2 class="outro-title chrome-text">Don't miss the next one.</h2>
-  <nav class="outro-links" aria-label="Follow BASH">
-    <a class="brk" href="https://www.tiktok.com/@yupbash" target="_blank" rel="noopener">TikTok</a>
-    <a class="brk" href="https://www.instagram.com/yupbash" target="_blank" rel="noopener">Instagram</a>
-    <a class="brk" href="https://discordapp.com/users/852685497108267019" target="_blank" rel="noopener">Discord</a>
-  </nav>
-  <p class="signature">BASH · 2024–2026</p>
-</footer>
-
-<div class="ms-overlay" id="msOverlay" role="dialog" aria-modal="true" aria-label="Mini minesweeper">
-  <div class="ms-box">
-    <div class="ms-header">
-      <div class="ms-title">💣 démineur</div>
-      <button type="button" class="ms-close" id="msClose" aria-label="Close">&times;</button>
-    </div>
-    <div class="ms-toolbar">
-      <div class="ms-toolbar-row">
-        <select class="ms-size-select" id="msSize" aria-label="Grid size">
-          <option value="6:6">6×6 · 6</option>
-          <option value="8:10" selected>8×8 · 10</option>
-          <option value="10:16">10×10 · 16</option>
-          <option value="12:24">12×12 · 24</option>
-        </select>
-        <span class="ms-status" id="msStatus" aria-live="polite">10 💣</span>
-      </div>
-      <div class="ms-toolbar-row">
-        <button type="button" class="ms-flag-toggle" id="msFlagToggle" aria-pressed="false">🚩 flag</button>
-        <button type="button" class="ms-reset" id="msReset">↺ reset</button>
-      </div>
-    </div>
-    <div class="ms-grid" id="msGrid"></div>
+<div id="hud" hidden><b id="score">0</b><span id="best"></span><p id="say" hidden></p><p id="tip"></p></div>
+<div id="over" hidden>
+  <div class="panel">
+    <h2></h2>
+    <div id="res"></div>
+    <div id="book" hidden></div>
+    <button id="again" class="go">Ride again</button><button id="bookb" class="go two">Trick book</button>
   </div>
 </div>
 
+<footer id="keys">
+  <span class="hint"></span>
+  <button id="tvb" aria-pressed="false">TV off</button>
+  <button id="snd" aria-pressed="false">Sound off</button>
+</footer>
+<div id="tv" aria-hidden="true"></div>
+<canvas id="boot" hidden aria-hidden="true"></canvas>
+
+<!-- The text of every file on the memory card. home.js shows each one in its window. -->
+<div id="plain">
+  <p class="plain-name">BASH</p>
+  <p>just a random guy who likes building what he likes.</p>
+
+  <section data-file="about">
+    <h2>About me</h2>
+    <p class="cmd"><b>bash@peak:~$</b> whoami</p>
+    <p>Some random dude, idk. 21, from Belgium. I like building what I like.</p>
+    <dl>
+      <dt>study</dt><dd>hr management, 2nd year</dd>
+      <dt>hobbies</dt><dd>snowboard, video games</dd>
+      <dt>status</dt><dd>building stuff</dd>
+    </dl>
+  </section>
+
+  <section data-file="setup">
+    <h2>Setup</h2>
+    <p class="cmd"><b>bash@peak:~$</b> ls setup/</p>
+    <ul class="parts">
+      <li><button data-part="cpu"><span>Processor</span><span>Ryzen 7 5800X</span></button></li>
+      <li><button data-part="gpu"><span>Graphics</span><span>RX 9070 XT</span></button></li>
+      <li><button data-part="ram"><span>Memory</span><span>32 GB RAM</span></button></li>
+      <li><button data-part="mouse"><span>Mouse</span><span>WLMOUSE Beast X</span></button></li>
+      <li><button data-part="key"><span>Keyboard</span><span>Gravastar Mercury V60 Pro</span></button></li>
+    </ul>
+  </section>
+
+  <section data-file="geng-fi">
+    <h2>geng-fi</h2>
+    <p class="cmd"><b>bash@peak:~$</b> cat geng-fi/README</p>
+    <p>YouTube Music on your desktop, without the browser. The music goes down by itself when a game starts.</p>
+    <p>Synced lyrics, in-game overlay, listen together. Free and open source, written in Rust.</p>
+    <p><a class="go" href="https://github.com/YupBash/geng-fi/releases/latest" target="_blank" rel="noopener">Download</a><a class="go two" href="https://github.com/YupBash/geng-fi" target="_blank" rel="noopener">Open repo</a></p>
+  </section>
+
+  <section data-file="videos">
+    <h2>Videos</h2>
+    <p class="cmd"><b>bash@peak:~$</b> ls videos/</p>
+    <p class="none">Nothing here yet. Im too lazy to start :p</p>
+    <p><a class="go" href="https://www.tiktok.com/@yupbash" target="_blank" rel="noopener">Follow on TikTok</a></p>
+  </section>
+
+  <section data-file="tiktok">
+    <h2>TikTok</h2>
+    <p>@yupbash</p>
+    <p><a class="go" href="https://www.tiktok.com/@yupbash" target="_blank" rel="noopener">Open TikTok</a></p>
+  </section>
+
+  <section data-file="instagram">
+    <h2>Instagram</h2>
+    <p>@yupbash</p>
+    <p><a class="go" href="https://www.instagram.com/yupbash" target="_blank" rel="noopener">Open Instagram</a></p>
+  </section>
+
+  <section data-file="discord">
+    <h2>Discord</h2>
+    <p>Best place to reach me.</p>
+    <p><a class="go" href="https://discordapp.com/users/852685497108267019" target="_blank" rel="noopener">Open Discord</a></p>
+  </section>
+
+  <section data-file="email">
+    <h2>Email</h2>
+    <p>yupbash@gmail.com</p>
+    <p><a class="go" href="mailto:yupbash@gmail.com">Write to me</a><button class="go two copy" data-copy="yupbash@gmail.com">Copy</button></p>
+  </section>
+</div>
 </body>
 </html>
