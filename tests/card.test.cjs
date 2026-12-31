@@ -75,7 +75,7 @@ describe("memory card", { concurrency: 6 }, () => {
 
   it("every window shows the text of the page", async () => {
     const p = await s.open("/#card");
-    for (const id of ["about", "setup", "geng-fi", "videos", "tiktok", "instagram", "discord", "email"]) {
+    for (const id of ["about", "setup", "github", "videos", "tiktok", "instagram", "discord", "email"]) {
       await p.evaluate((h) => { location.hash = h; }, id);
       await wait(p, 900);
       const [shown, written] = await p.evaluate((h) => {
@@ -110,7 +110,7 @@ describe("memory card", { concurrency: 6 }, () => {
   });
 
   it("old addresses still lead somewhere", async () => {
-    for (const [from, to] of [["/#socials", "#files"], ["/#faq", "#file"], ["/#nothing", "#files"]]) {
+    for (const [from, to] of [["/#socials", "#files"], ["/#faq", "#file"], ["/#geng-fi", "#file"], ["/#nothing", "#files"]]) {
       const p = await s.open(from);
       assert.ok(await p.isVisible(to === "#file" ? "#file .panel" : "#files button"), from);
     }
@@ -133,7 +133,7 @@ describe("memory card", { concurrency: 6 }, () => {
     await wait(p, 600);
     await p.tap("#files button:nth-child(3)");
     await wait(p, 600);
-    assert.equal(hash(p), "#geng-fi");
+    assert.equal(hash(p), "#github");
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
     await p.tap("#back");
     await wait(p);

@@ -440,12 +440,6 @@ var K3 = {};
       m: Mo().box(x, y, z + .05, r * 1.6, r * .3, .03, "#8fd3ff").box(x, y, z + .05, r * .3, r * 1.6, .03, "#8fd3ff"),
     };
   }
-  function reel(x) {
-    return {
-      spin: [x, .08, -.05],
-      m: Mo().drum(x, .08, .115, .12, .17, 8, "#ffffff").box(x, .08, .17, .17, .045, .03, "#1b222c").box(x, .08, .17, .045, .17, .03, "#1b222c"),
-    };
-  }
   K3.files = [[
     {
       id: "about",
@@ -501,24 +495,34 @@ var K3 = {};
       ],
     },
     {
-      id: "geng-fi",
-      n: "geng-fi",
-      t: "My YouTube Music app for gaming.",
-      parts: [
-        {
-          m: Mo().box(0, 0, 0, 1.5, .96, .2, "#dfe6ee", "#f2f5f8").box(0, .1, .11, 1.26, .5, .03, "#8fd3ff").box(
-            0,
+      id: "github",
+      n: "GitHub",
+      t: "@YupBash, where I put my projects.",
+      parts: [{
+        m: (function () {
+          function both(P) {
+            return P.concat(
+              P.slice(1, -1).reverse().map(function (p) {
+                return [-p[0], p[1]];
+              }),
+            );
+          }
+          return Mo().bev(
+            [both([[0, -.52], [.36, -.49], [.62, -.31], [.73, -.02], [.67, .24], [.66, .66], [.33, .47], [0, .5]])],
+            -.24,
+            .16,
             .08,
-            .13,
-            .72,
-            .26,
-            .03,
+            function (p) {
+              return mixc("#2c3646", "#56647a", p[1] + .5);
+            },
             "#1b222c",
-          ).box(0, -.36, .12, .86, .18, .05, "#aab4c2").box(0, .28, .13, 1.0, .05, .02, "#1b222c"),
-        },
-        reel(-.22),
-        reel(.22),
-      ],
+            function (p) {
+              return mixc("#465368", "#93a3ba", p[1] + .5);
+            },
+          ).bev([both([[0, -.41], [.35, -.38], [.55, -.18], [.51, .08], [.3, .17], [0, .12]])], .1, .21, .03, "#e6eef5", "#aab4c2", "#ffffff")
+            .box(-.28, -.1, .22, .13, .24, .04, "#1b222c").box(.28, -.1, .22, .13, .24, .04, "#1b222c").box(0, -.23, .22, .1, .06, .04, "#e8505b");
+        })(),
+      }],
     },
     {
       id: "videos",
@@ -785,8 +789,63 @@ var K3 = {};
     }
     return o;
   };
+  /* a lump of snow: 20 flat sides */
+  K3.ball = function (r, k) {
+    var o = Mo(), n = r / 1.902, g = 1.618 * n;
+    var V = [[-n, g, 0], [n, g, 0], [-n, -g, 0], [n, -g, 0], [0, -n, g], [0, n, g], [0, -n, -g], [0, n, -g], [g, 0, -n], [g, 0, n], [-g, 0, -n], [
+      -g,
+      0,
+      n,
+    ]];
+    "0b5 051 017 07a 0ab 159 5b4 ba2 a76 718 394 342 326 368 389 495 24b 62a 867 981".split(" ").forEach(function (f) {
+      o.tri(V[parseInt(f[0], 16)], V[parseInt(f[1], 16)], V[parseInt(f[2], 16)], k);
+    });
+    return o;
+  };
+  /* a drawing on the board: 48 squares from tail to nose, 12 across, cut to its outline */
+  K3.INK = [
+    "#101318",
+    "#16263a",
+    "#1d4f7c",
+    "#2f7fc0",
+    "#8fd3ff",
+    "#f4faff",
+    "#aab4c2",
+    "#7a1f2e",
+    "#e8505b",
+    "#f08a3c",
+    "#ffc04d",
+    "#f1e3c6",
+    "#58b368",
+    "#1f5a4a",
+    "#7b5cd6",
+    "#f59ab5",
+  ];
+  K3.half = function (y) {
+    y = Math.abs(y);
+    return (y < 1.18 ? .27 + .06 * y / 1.18 : .33 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 1.18) / .3, 2)))) - .012;
+  };
+  K3.art = function (a, z) {
+    var o = Mo(), i, j, s;
+    function cl(x, w) {
+      return Math.max(-w, Math.min(w, x));
+    }
+    for (i = 0; i < 48; i++) {
+      for (j = 0; j < 12; j++) {
+        var n = i < 5 || i > 42 ? 2 : 1, x = (j - 6) * .055, k = K3.INK[a[i * 12 + j]];
+        for (s = 0; s < n; s++) {
+          var y = -1.455 + (i + s / n) * .060625, Y = y + .060625 / n, w = Math.max(0, K3.half(y)), v = Math.max(0, K3.half(Y));
+          var A = [cl(x, w), y, z], B = [cl(x + .055, w), y, z], C = [cl(x + .055, v), Y, z], D = [cl(x, v), Y, z];
+          if (B[0] - A[0] > 1e-4) o.tri(A, B, C, k);
+          if (C[0] - D[0] > 1e-4) o.tri(A, C, D, k);
+        }
+      }
+    }
+    return o;
+  };
   K3.deck = deck;
   K3.print = print;
+  K3.trees = [];
   K3.world = function () {
     var o = Mo(), st = 2, x, z;
     function P(i, j) {
@@ -815,6 +874,7 @@ var K3 = {};
       if (Math.abs(X - runX(Z)) < 1.1) continue;
       if (Math.abs(X + 7.7) < 2.7 && Z > -8.5 && Z < 0) continue;
       var y = ht(X, Z) - .1, s = .8 + h2(i, 5) * .9;
+      K3.trees.push([X, y, Z, s]);
       o.box(X, y + .15 * s, Z, .16 * s, .4 * s, .16 * s, "#4a3b30");
       o.cone(X, y + .3 * s, Z, .72 * s, 1.1 * s, 6, "#31505a").cone(X, y + .95 * s, Z, .55 * s, .95 * s, 6, "#3d6470").cone(
         X,

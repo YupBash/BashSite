@@ -71,6 +71,12 @@
     LT = K3.wordmark().map(function (l) {
       return {
         g: buf(l.m.d),
+        d: l.m.d,
+        sp: [],
+        hits: 0,
+        f: 0,
+        fv: 0,
+        dn: 0,
         x: l.x,
         w: l.w,
         caps: l.caps.map(function (q) {
@@ -84,8 +90,170 @@
       };
     }),
     world = buf(K3.world().d),
+    SNB = buf(K3.ball(1, "#f4faff").d),
     quad = buf([-1, -1, 3, -1, -1, 3]);
-  var F = K3.files;
+  var F = K3.files, MINE = null;
+  /* ---- his visitors' own board: 144 squares, kept in the browser ---- */
+  function design(f) {
+    var a = [], i, j;
+    for (i = 0; i < 48; i++) for (j = 0; j < 12; j++) a.push(f(j, 47 - i));
+    return a;
+  }
+  /* noise for the drawings: the same picture every time */
+  function rnd(x, y) {
+    var n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  /* x runs 0 to 11 across the board, y 0 to 47 from the nose down; the colours are K3.INK */
+  function sprite(rows, x, y, ink) {
+    var k = (rows[y] || "")[x];
+    return k && k !== "." ? ink[k] : -1;
+  }
+  var KOI = "...w...|..wrw..|.wrrrw.|.krrrk.|pwwrwwp|pwwwwwp|.wwrww.|.wrrrw.|..wrw..|..www..|...w...|..pwp..|.pp.pp.".split("|"),
+    PINE = "...a...|...a...|..aba..|..abb..|.aabbb.|..abb..|.aabbb.|aaabbbb|...t...".split("|"),
+    STAR = ".....g.....|.....g.....|....ggg....|....ggg....|ggggggggggg|.ggggggggg.|..ggggggg..|..ggggggg..|.ggggggggg.|.ggg...ggg.|gg.......gg"
+      .split("|");
+  var DESIGNS = [
+    [
+      "Peak",
+      0,
+      design(function (x, y) {
+        if (Math.hypot(x - 7.5, y - 6) < 2.4) return x === 8 && y === 5 || x === 6 && y === 7 ? 6 : 5;
+        var p = sprite(PINE, x + 1, y - 37, { a: 13, b: 0, t: 7 }), q = sprite(PINE, x - 6, y - 34, { a: 13, b: 0, t: 7 });
+        if (p >= 0 || q >= 0) return Math.max(p, q);
+        var m = y - 16 - Math.abs(x - 4.5) * 1.5, n = y - 21 - Math.abs(x - 10) * 1.3;
+        if (y > 33 + Math.sin(x * .7) * 1.6) return (x + y * 2) % 7 ? 5 : 4;
+        if (m > 0) return m < 5 + (x % 3) * 1.4 ? (x < 5 ? 5 : 4) : x < 5 ? 3 : 2;
+        if (n > 0) return n < 4 + (x % 2) * 2 ? 4 : 2;
+        return y < 26 && rnd(x, y) > .93 ? 5 : y > 20 || y > 14 && (x + y) % 2 ? 2 : 1;
+      }),
+    ],
+    [
+      "Koi",
+      0,
+      design(function (x, y) {
+        var a = sprite(KOI, x - 1, y, { w: 5, r: 8, k: 0, p: 15 }),
+          b = sprite(KOI, 10 - x, 30 - y, { w: 5, r: 9, k: 0, p: 11 }),
+          c = sprite(KOI, x - 2, y - 35, { w: 8, r: 5, k: 0, p: 15 }),
+          k = Math.max(a, b, c);
+        if (a >= 0) return a;
+        if (b >= 0) return b;
+        if (c >= 0) return c;
+        if (k >= 0) return k;
+        var u = Math.hypot(x - 10, (y - 14) * .9), v = Math.hypot(x - 1, (y - 33) * .9);
+        if (Math.abs(u - 3) < .5 || Math.abs(v - 3.2) < .5) return 3;
+        if (Math.hypot(x - 1, y - 15) < 2 && !(x > 0 && y === 15)) return 12;
+        return rnd(x * 3, y) > .94 ? 3 : 2;
+      }),
+    ],
+    [
+      "Retro",
+      0,
+      design(function (x, y) {
+        var q = y < 19 ? Math.hypot(x - 12, y - 19) : 12 - x, k = Math.floor((q - 2.2) / 2);
+        return k >= 0 && k < 4 ? [10, 9, 8, 7][k] : 11;
+      }),
+    ],
+    [
+      "Aurora",
+      0,
+      design(function (x, y) {
+        var a = sprite(PINE, x + 2, y - 35, { a: 0, b: 0, t: 0 }),
+          b = sprite(PINE, x - 3, y - 32, { a: 0, b: 0, t: 0 }),
+          c = sprite(PINE, x - 8, y - 36, { a: 0, b: 0, t: 0 });
+        if (a >= 0 || b >= 0 || c >= 0 || y > 42) return 0;
+        var e = 24 + 5 * Math.sin(x * .55 + .6), d = e - y, s = rnd(x, 3) * 7;
+        if (d > 0 && d < 15 + s) return d < 3 ? 4 : d < 8 ? 12 : d < 11 + s * .4 ? ((x + y) % 2 ? 12 : 13) : (x + y) % 2 ? 14 : 13;
+        return y > 30 ? ((x + y) % 2 ? 2 : 1) : rnd(x, y) > .93 ? 5 : 1;
+      }),
+    ],
+    [
+      "Checker",
+      3,
+      design(function (x, y) {
+        var s = y < 16 ? 2 : y < 32 ? 3 : 4;
+        return y === 15 || y === 32 ? 8 : (Math.floor(x / s) + Math.floor(y / s)) % 2 ? 5 : 0;
+      }),
+    ],
+    [
+      "Waves",
+      5,
+      design(function (x, y) {
+        for (var n = 18; n >= 0; n--) {
+          var cy = n * 3 - 1, dx = ((x + .5 - (n % 2) * 4) % 8 + 8) % 8 - 4, d = Math.hypot(dx, y - cy);
+          if (y <= cy + .5 && d < 4.4) return d < 1.3 ? 4 : d < 2.4 ? 3 : d < 3.4 ? 2 : 5;
+        }
+        return 2;
+      }),
+    ],
+    [
+      "Flames",
+      8,
+      design(function (x, y) {
+        var h = 47 - y, best = -9;
+        [[.8, 25, 2.6], [5.3, 34, 2.9], [10, 21, 2.7]].forEach(function (q) {
+          var u = Math.abs(x + Math.sin(y * .28) * 1.1 - q[0]) / q[2];
+          if (u < 1) best = Math.max(best, Math.min((7 + q[1] * (1 - Math.pow(u, 1.5)) - h) * .42, (1 - u) * 9));
+        });
+        best = Math.max(best, (9 - h) * .9);
+        return best > 5.4 ? 5 : best > 3.4 ? 10 : best > 1.5 ? 9 : best > 0 ? 8 : 0;
+      }),
+    ],
+    [
+      "Snake",
+      12,
+      design(function (x, y) {
+        var c = 5.5 + 2.7 * Math.sin(y * .3 + .9),
+          d = Math.abs(x - c),
+          w = y < 9 ? [0, 0, 1.2, 2.2, 3, 3.3, 3.3, 2.9, 2.5][y] : 2.9 - Math.max(0, y - 34) * .2;
+        if (y < 2 && d < .7) return 8;
+        if (w > 0 && d < w) {
+          if (y === 5 && d > 1 && d < 2.2) return 8;
+          if (d > w - 1) return 13;
+          return y > 8 && Math.abs(y % 6 - 3) + d * 1.2 < 2.6 ? 10 : 12;
+        }
+        return 0;
+      }),
+    ],
+    [
+      "Static",
+      16,
+      design(function (x, y) {
+        return y < 26 ? [6, 10, 4, 12, 14, 8][x >> 1] : y < 30 ? [3, 0, 14, 0, 4, 0][x >> 1] : [0, 1, 6, 5, 0, 6][rnd(x, y) * 6 | 0];
+      }),
+    ],
+    [
+      "Gold",
+      24,
+      design(function (x, y) {
+        var s = sprite(STAR, x, y - 18, { g: 5 }), q = (y + Math.floor(Math.abs(x - 5.5)) * (y < 24 ? 1 : -1) + 60) % 10;
+        if (s >= 0) return s;
+        if (y > 14 && y < 32) return Math.hypot(x - 5.5, y - 23) < 8 ? 9 : 10;
+        return q < 1 ? 5 : q < 2 ? 11 : q < 6 ? 10 : 9;
+      }),
+    ],
+  ];
+  try {
+    var saved = localStorage.getItem("bash_board") || "";
+    if (/^[0-9a-f]{576}$/.test(saved)) {
+      MINE = saved.split("").map(function (k) {
+        return parseInt(k, 16);
+      });
+    }
+  } catch (e) {}
+  F[1].splice(2, 0, {
+    id: "my-board",
+    n: "My board",
+    t: "Draw it, then ride it.",
+    sway: 1,
+    tilt: .22,
+    s: .58,
+    S: 1.5,
+    parts: [{ m: K3.board() }, { dec: 1, lit: 1.22, m: K3.art(MINE || DESIGNS[0][2], .042) }, {
+      dec: -1,
+      m: K3.print(K3.Mo(), .54, "#2f7fc0", 0, 0, -.036, 3.14159, 1.5708),
+    }],
+  });
   F.forEach(function (S) {
     S.forEach(function (f) {
       f.parts.concat(f.alt || []).forEach(function (p) {
@@ -189,6 +357,158 @@
     l.cap = 0;
     blip(300 + Math.random() * 160);
   }
+  /* ================= snowballs: click the title picture ================= */
+  var balls = [], lamp = 1, tossed = -9999, chairs = [], rude = 0, SB = SNB, line = $("#title p"), lineWas = line.textContent;
+  function poof(p, n, v, fl) {
+    for (var i = 0; i < n; i++) {
+      wbits.push([
+        p[0] + (Math.random() - .5) * .2,
+        p[1] + (Math.random() - .5) * .2,
+        p[2] + Math.random() * .15,
+        (Math.random() - .5) * v,
+        Math.random() * v * .9,
+        1.2 + Math.random() * 2,
+        fl,
+      ]);
+    }
+  }
+  /* is this point of the front face really letter, or a hole in it? */
+  function solid(l, x, y) {
+    var d = l.d;
+    for (var i = 0; i < d.length; i += 27) {
+      if (d[i + 8] < .95 || d[i + 2] < .3) continue;
+      var s = [0, 9, 18].map(function (a, n, q) {
+        var b = q[(n + 1) % 3];
+        return (d[i + b] - d[i + a]) * (y - d[i + a + 1]) - (d[i + b + 1] - d[i + a + 1]) * (x - d[i + a]);
+      });
+      if (s[0] >= 0 && s[1] >= 0 && s[2] >= 0) return true;
+    }
+    return false;
+  }
+  function toss(e) {
+    if (balls.length > 6) return;
+    var x = (e.clientX / cw * 2 - 1) * W / H / FO,
+      y = (1 - e.clientY / ch * 2) / FO,
+      cp = Math.cos(cam.p),
+      sp = Math.sin(cam.p),
+      Y = cp * y + sp,
+      Z = sp * y - cp,
+      C = Math.cos(cam.w),
+      S = Math.sin(cam.w),
+      n = Math.hypot(x, y, 1),
+      d = [(C * x + S * Z) / n, Y / n, (-S * x + C * Z) / n],
+      at = function (s) {
+        return [cam.x + d[0] * s, cam.y + d[1] * s, cam.z + d[2] * s];
+      },
+      hit = null,
+      s,
+      p = at((.42 - cam.z) / d[2]);
+    LT.forEach(function (l) {
+      if (!hit && l.hits < 3 && l.f < .2 && solid(l, p[0] - l.x, p[1] + .12 - l.y)) hit = { l: l, p: p, k: "letter" };
+    });
+    for (s = 2; !hit && s < 48; s += .2) {
+      p = at(s);
+      chairs.forEach(function (q, i) {
+        if (!hit && Math.hypot(p[0] - q[0], p[1] - q[1] + .4, p[2] - q[2]) < .62) hit = { c: i, p: p, k: "chair" };
+      });
+      if (hit) break;
+      var g = K3.ht(p[0], p[2]);
+      if (Math.abs(p[0] + 7.7) < 1.45 && Math.abs(p[2] + 6) < 1.25 && p[1] < ht0 + 2) hit = { p: p, k: "hut" };
+      else if (Math.abs(p[0] - 4.6) < .34 && Math.abs(p[2] - .35) < .3 && p[1] < 2.3) hit = { p: p, k: "snow" };
+      else if (
+        K3.trees.some(function (q) {
+          var h = (p[1] - q[1] - .3 * q[3]) / (2 * q[3]);
+          return h > 0 && h < 1 && Math.hypot(p[0] - q[0], p[2] - q[2]) < .72 * q[3] * (1 - h);
+        })
+      ) hit = { p: p, k: "tree" };
+      else if (p[2] < -29 || p[1] < g) hit = { p: [p[0], Math.max(p[1], g), p[2]], k: p[2] < -29 ? "sky" : "snow" };
+    }
+    if (!hit) hit = { p: at(48), k: "sky" };
+    hit.o = [cam.x + .7, cam.y - .95, cam.z - 1.6];
+    hit.n = Math.hypot(hit.p[0] - hit.o[0], hit.p[1] - hit.o[1], hit.p[2] - hit.o[2]);
+    hit.u = 0;
+    balls.push(hit);
+    tossed = performance.now();
+    blip(240);
+  }
+  function smack(b) {
+    var p = b.p, l = b.l;
+    if (b.k === "letter") {
+      var x = p[0] - l.x, y = p[1] + .12 - l.y;
+      if (l.hits > 2 || !solid(l, x, y)) return poof(p, 20, .06, -.15);
+      kick(l, .022);
+      l.rv = -x * .035;
+      l.hits++;
+      l.fv += .035;
+      l.sp.push([x, y, .15 + Math.random() * .08, Math.random() * 6]);
+      poof(p, 26, .07, -.15);
+      if (
+        l.hits > 2 && LT.every(function (o) {
+          return o.hits > 2;
+        })
+      ) {
+        rude = 1;
+        line.textContent = "ok, rude.";
+      }
+    } else if (b.k !== "sky") {
+      poof(p, b.k === "tree" ? 34 : 24, b.k === "tree" ? .09 : .07, p[1] - 1.2);
+      if (b.k === "hut") lamp = !lamp;
+      if (b.k === "chair") chairs[b.c][4] += .16;
+    }
+    blip(b.k === "hut" ? 700 : 150 + Math.random() * 60);
+  }
+  /* three hits and a letter goes over; it gets back up by itself */
+  function fall(l, dt) {
+    if (l.hits > 2) {
+      l.fv += .0042 * dt;
+      l.f += l.fv * dt;
+      if (l.f > 1.5) {
+        l.f = 1.5;
+        if (l.fv > .03) {
+          for (var i = 0; i < 5; i++) poof([l.x + (i / 4 - .5) * l.w, .1, -1.4 - Math.random()], 9, .07, -.15);
+          blip(95);
+        }
+        l.fv = l.fv > .03 ? -l.fv * .25 : 0;
+      }
+      l.dn += dt;
+      if (l.dn > (rude ? 130 : 420)) {
+        if (rude) {
+          LT.forEach(function (o) {
+            o.hits = o.dn = 0;
+            o.sp = [];
+          });
+          rude = 0;
+          setTimeout(function () {
+            line.textContent = lineWas;
+          }, 1500);
+        } else {
+          l.hits = l.dn = 0;
+          l.sp = [];
+        }
+      }
+    } else {
+      l.fv += (-l.f * .02 - l.fv * .19) * dt;
+      l.f += l.fv * dt;
+    }
+  }
+  function sxyz(x, y, z) {
+    return [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1];
+  }
+  function drawBalls(dt) {
+    for (var i = balls.length; i--;) {
+      var b = balls[i], u = b.u += dt / (13 + b.n * .95);
+      if (u >= 1) {
+        balls.splice(i, 1);
+        smack(b);
+        continue;
+      }
+      var q = b.o.map(function (v, j) {
+        return v + (b.p[j] - v) * u;
+      });
+      q[1] += b.n * .3 * u * (1 - u);
+      mesh(SB, mul(tr(q[0], q[1], q[2]), mul(rx(-u * 9), sc(.17))), 1.15, 1);
+    }
+  }
   function arrowCss() {
     var A = arrowAt();
     return "left:" + A.l + "px;top:" + A.t + "px;width:" + A.p + "px;height:" + A.p + "px";
@@ -251,7 +571,7 @@
     location.hash = h;
   }
   /* addresses of the old site that people may still have */
-  var OLD = { socials: "card", contact: "card", faq: "about" };
+  var OLD = { socials: "card", contact: "card", faq: "about", "geng-fi": "github" };
   function route() {
     var h = location.hash.slice(1), f = null;
     h = OLD[h] || h;
@@ -290,7 +610,7 @@
     $("#file").hidden = mode !== "file";
     $("#back").hidden = mode === "title";
     $(".hint").textContent = mode === "title"
-      ? ""
+      ? "Click the picture to throw a snowball"
       : mode === "card"
       ? "Arrows to move, Enter to open"
       : mode === "run"
@@ -419,6 +739,180 @@
     mines: function (b) {
       mines(b);
     },
+  };
+  function rideBoard() {
+    if (!MINE) return;
+    if (RM.board) gl.deleteBuffer(RM.board.b);
+    RM.board = buf(K3.print(K3.Mo().put(K3.board(), 0, 0, 0, 1).put(K3.art(MINE, .06), 0, 0, 0, 1), .54, "#2f7fc0", 0, 0, -.062, 3.14159, 1.5708).d);
+  }
+  /* a flat picture of a drawing, k pixels per square, nose to the right */
+  function inside(i, j, k) {
+    return Math.abs((j + .5) / k - 6) * .055 < K3.half(-1.455 + (i + .5) / k * .060625);
+  }
+  function flatBoard(x, a, k) {
+    for (var i = 0; i < 48 * k; i++) {
+      for (var j = 0; j < 12 * k; j++) {
+        var on = inside(i, j, k), rim = on && k > 2 && !(inside(i - 1, j, k) && inside(i + 1, j, k) && inside(i, j - 1, k) && inside(i, j + 1, k));
+        x.fillStyle = rim ? "#aab4c2" : on ? K3.INK[a[(i / k | 0) * 12 + (j / k | 0)]] : "#0b0d10";
+        x.fillRect(i, j, 1, 1);
+      }
+    }
+  }
+  var INKN = [
+    "black",
+    "night",
+    "deep blue",
+    "blue",
+    "ice",
+    "white",
+    "grey",
+    "wine",
+    "red",
+    "orange",
+    "yellow",
+    "cream",
+    "green",
+    "forest",
+    "purple",
+    "pink",
+  ];
+  VIEW["my-board"] = function (b, f) {
+    var a = (MINE || DESIGNS[0][2]).slice(),
+      got = Object.keys(learnt).length,
+      ink = 8,
+      wide = 2,
+      at = null,
+      cur = [24, 5],
+      cv = el("canvas", "paint"),
+      x = cv.getContext("2d"),
+      pal = el("div", "inks"),
+      set = el("div", "decks"),
+      ride = el("button", "go", "Ride it"),
+      wipe = el("button", "go two", "Clear"),
+      brush = el("button", "go two", "Brush: big");
+    cv.width = 480;
+    cv.height = 120;
+    cv.tabIndex = 0;
+    cv.setAttribute("role", "img");
+    cv.setAttribute("aria-label", "Your board. Arrows move, Space paints.");
+    function draw(save) {
+      flatBoard(x, a, 10);
+      x.fillStyle = "rgba(11,13,16,.2)";
+      for (var i = 1; i < 48; i++) x.fillRect(i * 10, 0, 1, 120);
+      for (i = 1; i < 12; i++) x.fillRect(0, i * 10, 480, 1);
+      if (document.activeElement === cv && !at) {
+        x.strokeStyle = "#ffffff";
+        x.lineWidth = 3;
+        x.strokeRect(cur[0] * 10 + 1, cur[1] * 10 + 1, wide * 10, wide * 10);
+      }
+      var P = f.parts[1];
+      gl.deleteBuffer(P.g.b);
+      P.g = buf(K3.art(a, .042).d);
+      if (!save) return;
+      MINE = a.slice();
+      try {
+        localStorage.setItem(
+          "bash_board",
+          MINE.map(function (k) {
+            return k.toString(16);
+          }).join(""),
+        );
+      } catch (e) {}
+    }
+    function cell(e) {
+      var r = cv.getBoundingClientRect();
+      return [(e.clientX - r.left) / r.width * 48, (e.clientY - r.top) / r.height * 12];
+    }
+    function set1(X, Y) {
+      var ch = 0;
+      for (var i = 0; i < wide; i++) {
+        for (var j = 0; j < wide; j++) {
+          var u = X + i, v = Y + j;
+          if (u < 0 || u > 47 || v < 0 || v > 11 || a[u * 12 + v] === ink) continue;
+          a[u * 12 + v] = ink;
+          ch = 1;
+        }
+      }
+      return ch;
+    }
+    function dab(p) {
+      var n = at ? Math.ceil(Math.hypot(p[0] - at[0], p[1] - at[1]) * 2) || 1 : 1, q = at || p, ch = 0, o = (wide - 1) / 2;
+      for (var i = 1; i <= n; i++) ch |= set1(Math.floor(q[0] + (p[0] - q[0]) * i / n - o), Math.floor(q[1] + (p[1] - q[1]) * i / n - o));
+      at = p;
+      if (ch) {
+        draw(1);
+        blip(420 + ink * 25);
+      }
+    }
+    cv.onpointerdown = function (e) {
+      cv.setPointerCapture(e.pointerId);
+      at = null;
+      dab(cell(e));
+    };
+    cv.onpointermove = function (e) {
+      if (at) dab(cell(e));
+    };
+    cv.onpointerup = cv.onpointercancel = function () {
+      at = null;
+    };
+    cv.onkeydown = function (e) {
+      var d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+      if (!d && e.key !== " " && e.key !== "Enter") return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (d) cur = [Math.max(0, Math.min(48 - wide, cur[0] + d[0])), Math.max(0, Math.min(12 - wide, cur[1] + d[1]))];
+      else set1(cur[0], cur[1]);
+      draw(!d);
+    };
+    cv.onfocus = cv.onblur = function () {
+      draw();
+    };
+    K3.INK.forEach(function (k, i) {
+      var q = el("button");
+      q.style.background = k;
+      q.setAttribute("aria-label", INKN[i]);
+      q.setAttribute("aria-pressed", i === ink);
+      q.onclick = function () {
+        ink = i;
+        [].forEach.call(pal.children, function (o, n) {
+          o.setAttribute("aria-pressed", n === i);
+        });
+        blip(420 + i * 25);
+      };
+      pal.append(q);
+    });
+    DESIGNS.forEach(function (D) {
+      var q = el("button"), m = el("canvas"), ok = got >= D[1];
+      m.width = 96;
+      m.height = 24;
+      flatBoard(m.getContext("2d"), D[2], 2);
+      q.append(m, el("span", "", ok ? D[0] : D[1] + " tricks"));
+      q.disabled = !ok;
+      if (!ok) q.title = D[0] + ": find " + D[1] + " tricks in Drop in, you have " + got;
+      q.onclick = function () {
+        a = D[2].slice();
+        draw(1);
+        blip(640);
+      };
+      set.append(q);
+    });
+    ride.onclick = function () {
+      go("drop-in");
+    };
+    wipe.onclick = function () {
+      a = a.map(function () {
+        return 5;
+      });
+      draw(1);
+    };
+    brush.onclick = function () {
+      wide = wide === 2 ? 1 : 2;
+      brush.textContent = "Brush: " + (wide === 2 ? "big" : "small");
+    };
+    var end = el("p");
+    end.append(ride, brush, wipe);
+    b.append(cmd("paint my-board"), cv, pal, set, end);
+    draw();
   };
   function repaired(f) {
     f.fixed = 1;
@@ -649,10 +1143,8 @@
       } else if (e.key === "Enter" && document.activeElement === body) go(F[slot][sel].id);
     }
   });
-  c.addEventListener("click", function () {
-    if (mode === "title") go("card");
-  });
   c.addEventListener("pointerdown", function (e) {
+    if (mode === "title") toss(e);
     if (mode === "file") {
       drag = [e.clientX, e.clientY];
       c.setPointerCapture(e.pointerId);
@@ -771,6 +1263,11 @@
       cam: cam,
       files: F,
       arrow: arrow,
+      balls: balls,
+      lamp: function () {
+        return lamp;
+      },
+      learnt: learnt,
     };
   }
   function palette(dt) {
@@ -1054,7 +1551,23 @@
       sayT: 0,
       seen: {},
       fresh: 0,
+      gap: 32,
+      nr: 0,
+      lumps: [],
+      dust: [],
     };
+    for (var n = 0; n < 150; n++) {
+      RUN.lumps.push([
+        -11 + 22 * ((n * .618) % 1),
+        Math.pow(n / 150, 1.25) * 9,
+        .3 + Math.random() * .55,
+        Math.random() * 6,
+        .8 + Math.random() * .5,
+      ]);
+    }
+    $("#av").textContent = "";
+    body.classList.remove("near");
+    rideBoard();
     for (var s = 6; s < 80; s += 3) edge(s);
     RUN.e = 80;
     $("#over").hidden = true;
@@ -1067,6 +1580,7 @@
     hud();
   }
   function runStop() {
+    body.classList.remove("near");
     RUN = null;
     letGo();
     $("#hud").hidden = true;
@@ -1118,6 +1632,80 @@
     }
     return 0;
   }
+  /* ---- the avalanche: always a little faster than you, tricks buy you distance ---- */
+  function chase(R, dt) {
+    if (!R.slide) {
+      if (R.d < 150 || R.dead) return;
+      R.slide = 1;
+      say("Avalanche", "land tricks to push it back", 170);
+      [98, 82, 73].forEach(function (f, i) {
+        setTimeout(function () {
+          blip(f);
+        }, i * 140);
+      });
+    }
+    R.gap -= (R.dead ? .22 : .015 + Math.min(.021, (R.d - 150) * .000017)) * dt;
+    R.tum = (R.tum || 0) + .13 * dt * (R.dead ? Math.max(0, Math.min(1, (R.gap + 3.6) / 3)) : 1);
+    if (R.dead) R.gap = Math.max(-3.6, Math.min(R.gap, 12));
+    else if (R.gap < .7) {
+      R.why = "Buried";
+      crash();
+    }
+    R.nr += (Math.max(0, Math.min(1, (19 - R.gap) / 16)) - R.nr) * .05 * dt;
+    if (R.gap < 22 && !reduced) {
+      for (var i = Math.random() < dt % 1 ? 0 : 1; i < 3; i++) {
+        if (R.dust.length < 130) {
+          R.dust.push([
+            (Math.random() - .5) * 22,
+            .3 + Math.random(),
+            R.gap + Math.random() * 2,
+            .01 + Math.random() * .035,
+            1.5 + Math.random() * 3,
+            1,
+          ]);
+        }
+      }
+    }
+    var a = $("#av"), m = Math.max(0, Math.round(R.gap));
+    a.textContent = R.dead ? "" : "Avalanche " + m + " m";
+    a.className = m < 10 ? "hot" : "";
+    body.classList.toggle("near", R.gap < 11);
+  }
+  function drawChase(R, dt, view, cz) {
+    if (!R.slide || R.gap > 24) return;
+    gl.uniform1f(M.u("fg"), 1);
+    R.lumps.forEach(function (l) {
+      var z = R.gap + l[1];
+      if (z > cz - 1.6) return;
+      var s = Math.min(l[2] + l[1] * .05, R.dead ? 1 : .22 + Math.max(0, z) * .1), a = R.tum * l[4] + l[3];
+      mesh(
+        SNB,
+        mul(tr(l[0], gy(l[0], R.d - z) + s * .45 + Math.abs(Math.sin(a * 1.3)) * .35, z), mul(mul(rx(-a), rz(l[3])), sxyz(s * 1.1, s * .85, s))),
+        .92,
+        .5,
+      );
+    });
+    gl.uniform1f(M.u("fg"), 0);
+  }
+  function drawDust(R, dt, view, cz) {
+    var o = [];
+    for (var i = R.dust.length; i--;) {
+      var q = R.dust[i];
+      q[1] += q[3] * dt;
+      q[2] += .02 * dt;
+      q[5] -= .02 * dt;
+      if (q[5] <= 0) R.dust.splice(i, 1);
+      else if (q[2] < cz - 4.5) o.push(q[0], gy(q[0], R.d - q[2]) + q[1], q[2], q[4] * Math.sqrt(q[5]));
+    }
+    points(
+      o,
+      view,
+      H * .07,
+      PAL.f.map(function (v, i) {
+        return Math.min(1, v * .8 + [.5, .56, .62][i]);
+      }),
+    );
+  }
   function puff(n, p) {
     for (var i = 0; i < n && RUN.spray.length < 220; i++) {
       RUN.spray.push([
@@ -1162,6 +1750,7 @@
     p = Math.round(p * (R.seen[k] ? .5 : 1) * m / 10) * 10;
     R.seen[k] = 1;
     R.pts += p;
+    if (R.slide) R.gap = Math.min(34, R.gap + Math.min(13, p / 42));
     R.combo++;
     R.ct = 170;
     if (p > R.top) {
@@ -1314,6 +1903,7 @@
       $("#over h2").textContent = nb ? "New best" : R.why || "Wiped out";
       var b = $("#res");
       b.textContent = "";
+      if (nb && R.why === "Buried") b.append(para("The avalanche got you."));
       b.append(para(tot + " points, " + R.end + " m down the mountain."));
       if (R.top) b.append(para("Best trick: " + R.topName + ", " + R.top + "."));
       b.append(para("Tricks found: " + Object.keys(learnt).length + " of " + BOOKN + (R.fresh ? ", " + R.fresh + " new." : ".")));
@@ -1481,6 +2071,7 @@
         o.ok = 1;
         if (Math.abs(o.gate - R.x) < 1.75) {
           R.pts += 50;
+          if (R.slide) R.gap = Math.min(34, R.gap + 1.5);
           o.b = o.pair.b = 1;
           if (!R.air) say("+50", "", 50);
           blip(990);
@@ -1509,6 +2100,7 @@
     }
     if (R.sayT > 0 && (R.sayT -= dt) <= 0) $("#say").hidden = true;
     if (R.t > 420) $("#tip").hidden = true;
+    chase(R, dt);
     if (!R.dead) hud();
     drawRun(R, dt, t, base);
   }
@@ -1516,10 +2108,12 @@
     var i,
       cy = R.cy = R.cy === undefined ? base : R.cy + (base + R.h * .86 - R.cy) * .16 * dt,
       cx = R.cx = R.cx === undefined ? 0 : R.cx + (R.x * .82 - R.cx) * .16 * dt,
-      back = (small ? 7.6 : 5.8) + (R.cz = (R.cz || 0) + (Math.min(7, R.h) * .22 - (R.cz || 0)) * .1 * dt),
-      tilt = small ? .27 : .2,
+      nr = R.nr,
+      jol = R.slide && R.gap < 12 && !reduced ? (12 - Math.max(0, R.gap)) * .0045 : 0,
+      back = (small ? 7.6 : 5.8) + nr * 5.4 + (R.cz = (R.cz || 0) + (Math.min(7, R.h) * .22 - (R.cz || 0)) * .1 * dt),
+      tilt = (small ? .27 : .2) + nr * .06,
       P = mul(proj, mul(rz(reduced ? 0 : R.vx * .22), rx(tilt))),
-      view = mul(P, tr(-cx, -(cy + (small ? 2.9 : 2.45)), -back));
+      view = mul(P, tr(-cx + (Math.random() - .5) * jol, -(cy + (small ? 2.9 : 2.45) + nr * 1.7) + (Math.random() - .5) * jol, -back));
     drawSky(-R.x * .012, -tilt, t);
     begin(mul(P, tr(-cx * .12, -1, 0)), t, 66);
     mesh(RM.peaks, ID, .8, 0);
@@ -1583,6 +2177,8 @@
         0,
       );
     }
+    drawChase(R, dt, view, back);
+    drawDust(R, dt, view, back);
     var sp = [];
     for (i = R.spray.length; i--;) {
       var u = R.spray[i];
@@ -1929,8 +2525,17 @@
         cs = Math.min(4, cq | 0),
         cf = cq - cs,
         pa = ld[cs],
-        pb2 = ld[cs + 1];
-      mesh(chair, tr(pa[0] + (pb2[0] - pa[0]) * cf + (up ? .55 : -.55), pa[1] + (pb2[1] - pa[1]) * cf, pa[2] + (pb2[2] - pa[2]) * cf), .95, 0);
+        pb2 = ld[cs + 1],
+        hc = chairs[i] = chairs[i] || [0, 0, 0, 0, 0];
+      hc[0] = pa[0] + (pb2[0] - pa[0]) * cf + (up ? .55 : -.55);
+      hc[1] = pa[1] + (pb2[1] - pa[1]) * cf;
+      hc[2] = pa[2] + (pb2[2] - pa[2]) * cf;
+      hc[4] += (-hc[3] * .03 - hc[4] * .02) * dt;
+      hc[3] += hc[4] * dt;
+      mesh(chair, mul(tr(hc[0], hc[1], hc[2]), rx(hc[3])), .95, 0);
+    }
+    if (!lamp) {
+      mesh(RM.dark || (RM.dark = buf(K3.Mo().box(-.45, .68, .79, .54, .5, .05, "#141a22").d)), mul(mul(tr(-7.7, ht0, -6), ry(.5)), sc(1.05)), 1, 0);
     }
     gl.uniform1f(M.u("fg"), 0);
     if (cam.p < .34) {
@@ -1947,7 +2552,11 @@
           l.r += l.rv * dt;
           l.cap = Math.min(1, l.cap + .0022 * dt);
         }
-        var W0 = mul(tr(l.x, -.12 + l.y, 0), rz(l.r));
+        fall(l, dt);
+        var W0 = mul(tr(l.x, -.12 + l.y, 0), l.f ? mul(mul(tr(0, 0, -.62), rx(-l.f)), mul(tr(0, 0, .62), rz(l.r))) : rz(l.r));
+        l.sp.forEach(function (q) {
+          mesh(SB, mul(W0, mul(tr(q[0], q[1], .43), mul(rz(q[3]), sxyz(q[2] * 1.25, q[2], q[2] * .5)))), 1.2, 1);
+        });
         mesh(l.g, W0, 1.08, 0);
         if (l.cap > .03) {
           l.caps.forEach(function (q) {
@@ -1961,15 +2570,16 @@
       });
       if (hit !== hov) {
         hov = hit;
-        if (hit >= 0) kick(LT[hit], .075);
+        if (hit >= 0 && now - tossed > 1500) kick(LT[hit], .075);
       }
+      drawBalls(dt);
       var wp = [];
       for (i = wbits.length; i--;) {
         var w = wbits[i];
         w[4] -= .0036 * dt;
         w[0] += w[3] * dt;
         w[1] += w[4] * dt;
-        if (w[1] < -.15) wbits.splice(i, 1);
+        if (w[1] < (w[6] === undefined ? -.15 : w[6])) wbits.splice(i, 1);
         else wp.push(w[0], w[1], w[2], w[5]);
       }
       points(wp, view, H * .055);
@@ -2065,7 +2675,7 @@
             gl.enable(gl.POLYGON_OFFSET_FILL);
             gl.polygonOffset(-3, -6);
           }
-          mesh(P.g, mm, b * P.l, P.dec ? 0 : f.cap > .5 ? Math.min(1, f.cap * 1.4) : f.cap);
+          mesh(P.g, mm, b * P.l * (P.lit || 1), P.dec ? 0 : f.cap > .5 ? Math.min(1, f.cap * 1.4) : f.cap);
           if (P.dec) gl.disable(gl.POLYGON_OFFSET_FILL);
         });
       });

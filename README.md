@@ -21,7 +21,7 @@ Pas de template, pas de framework, pas de build : du HTML, du CSS et du JavaScri
 <td width="50%"><img src="docs/readme/setup.jpg" alt="Le PC ouvert, avec la carte graphique allumée"></td>
 </tr>
 <tr>
-<td><b>Slot 1</b> : moi, mon setup, geng-fi, mes réseaux. Chaque fichier est un objet 3D qu'on peut faire tourner.</td>
+<td><b>Slot 1</b> : moi, mon setup, mon GitHub, mes réseaux. Chaque fichier est un objet 3D qu'on peut faire tourner.</td>
 <td><b>Setup</b> : passe sur une pièce, elle s'allume dans le PC.</td>
 </tr>
 <tr>
@@ -34,7 +34,9 @@ Pas de template, pas de framework, pas de build : du HTML, du CSS et du JavaScri
 </tr>
 </table>
 
-Slot 2 contient aussi un démineur, et un fichier abîmé que personne n'a réussi à réparer.
+Slot 2 contient aussi **My board**, où tu dessines ta planche en pixels avant de descendre avec (10 modèles, dont 6 à débloquer avec des figures), un démineur, et un fichier abîmé que personne n'a réussi à réparer.
+
+Sur l'écran titre, un clic lance une boule de neige. Trois sur la même lettre et elle tombe.
 
 ### Drop in, les commandes
 
@@ -47,7 +49,7 @@ Slot 2 contient aussi un démineur, et un fichier abîmé que personne n'a réus
 | Grab (en l'air) | Garder Espace, puis une flèche | Ajouter un doigt et le glisser |
 | Rail | Monter dessus, puis les flèches | Garder un côté ou swipe vers le bas |
 
-Les figures enchaînées se multiplient jusqu'à x5. Le record et le carnet de figures restent dans ton navigateur.
+À partir de 150 m, une avalanche te suit : les figures la repoussent, traîner la rapproche. Les figures enchaînées se multiplient jusqu'à x5. Le record et le carnet de figures restent dans ton navigateur.
 
 <details>
 <summary>Spoiler : ce qu'il y a dans le fichier abîmé</summary>
@@ -56,7 +58,7 @@ Les figures enchaînées se multiplient jusqu'à x5. Le record et le carnet de f
 
 <img src="docs/readme/cases.jpg" alt="BASH Addiction, le simulateur de caisses" width="100%">
 
-**BASH Addiction** (`/cases/`), un simulateur de caisses CS2 : vraies probabilités, trade-ups, battles contre un bot, mines et clicker.
+**BASH Addiction** (`/cases/`), un simulateur de caisses CS2 dans la même vallée : 94 caisses en 3D, vraies probabilités, trade-ups, battles contre un bot, mines et clicker.
 Aucune vraie monnaie, aucun compte, aucun serveur : tout est sauvegardé dans le navigateur.
 
 </details>
@@ -77,7 +79,10 @@ faq/, socials/          anciennes adresses, redirigées vers l'accueil
 assets/css/base.css     couleurs, police, fenêtres, boutons (toutes les pages)
 assets/css/*.css        une feuille par page
 assets/js/models.js     les objets 3D
-assets/js/home.js       le menu, la vallée, la descente, le démineur
+assets/js/home.js       le menu, la vallée, la descente, la planche, le démineur
+assets/js/cases.js      le simulateur : les règles, puis les écrans
+assets/js/crates.js     les caisses et les objets 3D du simulateur
+assets/js/scene.js      l'image WebGL du simulateur
 assets/videos/          la liste du fichier Videos (vide pour l'instant)
 tools/                  add-video.py, render-assets.cjs (non publiés)
 tests/                  les tests (non publiés)

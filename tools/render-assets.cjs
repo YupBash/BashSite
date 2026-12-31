@@ -3,9 +3,9 @@
      NODE_PATH="$(npm root -g)" node tools/render-assets.cjs            (needs playwright-core and Chrome)
 
    assets/og-image.jpg   1200x630, shown when the link is shared
-   assets/valley.webp    the empty valley at night, behind the simulator
+   assets/valley.webp    the empty valley at night, behind the pictures the simulator shares
    assets/lost*.webp     a board stuck in the snow, behind the 404 page (wide and phone)
-   assets/*.png          back arrow (two sizes), BASH logo and coin, for the pages without WebGL */
+   assets/*.png          back arrow and BASH logo, for the pages without WebGL */
 const fs = require("node:fs"), path = require("node:path"), http = require("node:http");
 const { chromium } = require("playwright-core");
 const ROOT = path.resolve(__dirname, ".."), OUT = path.join(ROOT, "assets");
@@ -98,13 +98,7 @@ const save = (name, data) => {
         };
       });
       save("arrow.png", await p.evaluate(() => sprite(K3.arrow.d, 37, .88, .34, .2)));
-      save("arrow-s.png", await p.evaluate(() => sprite(K3.arrow.d, 28, .88, .34, .2)));
       save("logo.png", await p.evaluate(() => K3.logo().toDataURL()));
-      save("coin.png", await p.evaluate(() => {
-        const m = K3.Mo().drum(0, 0, .5, -.09, .05, 20, "#a8741c", "#e4ae39").drum(0, 0, .4, .05, .09, 20, "#c98f28", "#ffd873"), k = "#8a5a12";
-        for (const [x, y, w, h] of [[0, .17, .3, .07], [0, 0, .3, .07], [0, -.17, .3, .07], [-.12, .085, .07, .12], [.12, -.085, .07, .12], [0, 0, .06, .52]]) m.box(x, y, .11, w, h, .05, k);
-        return sprite(m.d, 42, .92, -.3, .16);
-      }));
     })(),
   ]);
   await browser.close();

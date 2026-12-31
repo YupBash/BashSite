@@ -570,7 +570,7 @@ dd {
   pointer-events: none;
 }
 #over .panel {
-  width: min(440px,calc(100vw - 32px));
+  width: min(500px,calc(100vw - 32px));
 }
 #over .panel {
   pointer-events: auto;
@@ -578,8 +578,15 @@ dd {
 #res p {
   margin: 0 0 6px;
 }
+.acts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 12px;
+  margin-top: 16px;
+}
 #over .go {
-  margin: 16px 12px 0 0;
+  margin: 0;
 }
 #over.wide .panel {
   width: min(620px,calc(100vw - 24px));
@@ -791,5 +798,119 @@ dd {
   #book {
     max-height: 46dvh;
     overflow: auto;
+  }
+}
+
+/* ---- snowballs ---- */
+.title #gl {
+  cursor: crosshair;
+}
+#title {
+  pointer-events: none;
+}
+.title #start {
+  pointer-events: auto;
+}
+
+/* ---- avalanche ---- */
+#hud #av {
+  display: block;
+}
+#hud #av.hot {
+  color: #ff7a84;
+}
+.bright #av:not(:empty) {
+  display: table!important;
+  margin: 4px auto 0;
+  padding: 2px 10px;
+  background: var(--bg);
+  text-shadow: none;
+}
+
+.near #keys button,
+.near #tip {
+  background: var(--bg);
+  text-shadow: none;
+  padding: 2px 10px;
+}
+
+/* ---- my board ---- */
+.paint {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: none;
+}
+.paint:focus-visible {
+  outline-offset: 2px;
+}
+.inks {
+  display: grid;
+  grid-template-columns: repeat(16,1fr);
+  gap: 4px;
+}
+.inks button {
+  height: 28px;
+  box-shadow: inset 0 0 0 2px #39424f;
+}
+.inks [aria-pressed=true] {
+  box-shadow: inset 0 0 0 3px var(--bg),0 0 0 3px #fff;
+}
+.decks {
+  display: grid;
+  grid-template-columns: repeat(5,1fr);
+  gap: 10px 12px;
+}
+.decks button {
+  text-align: left;
+  line-height: 1.2;
+}
+.decks canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+.decks button:hover:not(:disabled) {
+  color: var(--ice);
+}
+.decks button:disabled {
+  color: var(--dim);
+  cursor: default;
+}
+.decks button:disabled canvas {
+  filter: grayscale(1) brightness(.45);
+}
+.body {
+  scrollbar-width: thin;
+}
+@media (max-width:760px) and (orientation:portrait),(max-aspect-ratio:19/20) {
+  .inks {
+    grid-template-columns: repeat(8,1fr);
+  }
+  .inks button {
+    height: 22px;
+  }
+  .body .go {
+    padding: 7px 10px;
+    margin-right: 8px;
+  }
+  .decks {
+    gap: 4px 10px;
+  }
+  .decks button {
+    font-size: 15px;
+  }
+  .bright #av:not(:empty) {
+    margin-right: 0;
+  }
+  .acts {
+    grid-auto-columns: 1fr;
+    gap: 8px;
+  }
+  #over .acts .go {
+    padding: 9px 0;
+    text-align: center;
   }
 }

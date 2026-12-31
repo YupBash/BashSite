@@ -17,7 +17,7 @@ describe("slot 2", { concurrency: 4 }, () => {
     await p.reload();
     await p.waitForSelector("text=Open it");
     await p.click("#file .go");
-    await p.waitForSelector("#caseGrid .case-card");
+    await p.waitForSelector("#files:not([hidden]) button");
     assert.deepEqual(await p.problems(), []);
   });
 

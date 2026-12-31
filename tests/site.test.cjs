@@ -65,31 +65,4 @@ describe("site", { concurrency: 5 }, () => {
     const css = fs.readFileSync(path.join(ROOT, "assets/css/base.css"), "utf8"), hex = (n) => css.match(new RegExp(`--${n}: #(\\w{6})`))[1].match(/../g).map((h) => parseInt(h, 16));
     for (const n of ["ink", "dim", "ice"]) assert.ok((lum(hex(n)) + .05) / (lum(hex("bg")) + .05) >= 4.5, n);
   });
-
-  it("simulator: cases, every tab, and the way back", async () => {
-    for (const o of [{}, PHONE]) {
-      const p = await s.open("/cases/", o);
-      await p.waitForSelector("#caseGrid .case-card");
-      for (const t of ["Battle", "Tradeup", "Mines", "Inventory", "Cases"]) {
-        await p.click("#tab" + t);
-        assert.ok(await p.isVisible("#view-" + t.toLowerCase()), t);
-        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t + " sticks out");
-      }
-      assert.deepEqual((await p.problems()).filter((e) => !/steamstatic|wsrv/.test(e)), []);
-      await p.click(".home-link");
-      await p.waitForSelector("#files button", { state: "attached" });
-      assert.equal(hash(p), "#slot2");
-    }
-  });
-
-  it("simulator: open a case, keep the skin", async () => {
-    const p = await s.open("/cases/");
-    await p.click("#caseGrid .case-card");
-    await p.click("#openBtn");
-    await p.waitForSelector("#resultCard:not(.hidden)", { timeout: 20000 });
-    const close = p.locator('[data-act="close"]');
-    if (await close.count()) await close.first().click().catch(() => {});
-    await p.click("#tabInventory");
-    assert.equal(await p.locator("#invGrid .inv-item").count(), 1);
-  });
 });
