@@ -914,3 +914,75 @@ dd {
     text-align: center;
   }
 }
+
+/* ---- cheat codes, ghost ---- */
+#cheat {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 13dvh;
+  margin: 0;
+  text-align: center;
+  font-size: 44px;
+  letter-spacing: 8px;
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--bg);
+  pointer-events: none;
+  z-index: 3;
+}
+#cheat.on {
+  letter-spacing: 0;
+  color: var(--ice);
+}
+body:not(.title) #cheat {
+  visibility: hidden;
+}
+#hud #gh {
+  display: block;
+  color: #9fdcff;
+}
+.codes button {
+  grid-template-columns: 8.5em 1fr 2.2em;
+  margin: 0;
+  width: 100%;
+}
+.codes span:nth-child(2) {
+  letter-spacing: 3px;
+}
+.codes span:last-child {
+  color: var(--dim);
+}
+
+@media (max-width:760px) and (orientation:portrait),(max-aspect-ratio:19/20) {
+  #cheat {
+    font-size: 38px;
+  }
+  .body .cmd:has(+ .paint) {
+    display: none;
+  }
+  .paint ~ p .go {
+    padding: 7px 8px;
+    margin-right: 5px;
+  }
+  .codes button {
+    grid-template-columns: 7.8em 1fr 2em;
+    padding: 4px 0 4px 6px;
+  }
+  .codes span:nth-child(2) {
+    letter-spacing: 0;
+  }
+  .cmd:has(+ p + .codes) {
+    display: none;
+  }
+  #over .acts {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #over .acts .go {
+    flex: 1 0 auto;
+    padding: 9px 12px;
+  }
+  #over .acts .go:first-child {
+    flex-basis: 100%;
+  }
+}

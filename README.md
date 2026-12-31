@@ -34,9 +34,9 @@ Pas de template, pas de framework, pas de build : du HTML, du CSS et du JavaScri
 </tr>
 </table>
 
-Slot 2 contient aussi **My board**, où tu dessines ta planche en pixels avant de descendre avec (10 modèles, dont 6 à débloquer avec des figures), un démineur, et un fichier abîmé que personne n'a réussi à réparer.
+Slot 2 contient aussi **My board**, où tu dessines ta planche en pixels avant de descendre avec (10 modèles, dont 6 à débloquer avec des figures) ou de l'envoyer à quelqu'un par un simple lien, la liste des **cheat codes**, un démineur, et un fichier abîmé que personne n'a réussi à réparer.
 
-Sur l'écran titre, un clic lance une boule de neige. Trois sur la même lettre et elle tombe.
+Sur l'écran titre, un clic lance une boule de neige. Trois sur la même lettre et elle tombe. C'est aussi là que se tapent les cheat codes, avec les flèches ou en glissant le doigt.
 
 ### Drop in, les commandes
 
@@ -49,7 +49,7 @@ Sur l'écran titre, un clic lance une boule de neige. Trois sur la même lettre 
 | Grab (en l'air) | Garder Espace, puis une flèche | Ajouter un doigt et le glisser |
 | Rail | Monter dessus, puis les flèches | Garder un côté ou swipe vers le bas |
 
-À partir de 150 m, une avalanche te suit : les figures la repoussent, traîner la rapproche. Les figures enchaînées se multiplient jusqu'à x5. Le record et le carnet de figures restent dans ton navigateur.
+À partir de 150 m, une avalanche te suit : les figures la repoussent, traîner la rapproche. Les figures enchaînées se multiplient jusqu'à x5. Après une chute, « Race my ghost » relance la même piste avec ta meilleure descente devant toi. Le record, le fantôme et le carnet de figures restent dans ton navigateur.
 
 <details>
 <summary>Spoiler : ce qu'il y a dans le fichier abîmé</summary>

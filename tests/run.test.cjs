@@ -76,6 +76,7 @@ describe("drop in", { concurrency: 5 }, () => {
     const score = await p.textContent("#score");
     assert.equal(await p.evaluate(() => localStorage.getItem("bash_run_best")), score);
     assert.ok((await p.textContent("#res")).startsWith(score + " points"));
+    await p.keyboard.press("ArrowRight"); // Race my ghost
     await p.keyboard.press("ArrowRight");
     await p.keyboard.press("Enter");
     assert.equal(await p.textContent("#book .got"), "360");
