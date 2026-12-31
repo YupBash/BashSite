@@ -60,6 +60,30 @@ describe("site", { concurrency: 5 }, () => {
     }
   });
 
+  it("a search engine finds who this is, and his accounts", async () => {
+    const p = await s.open("/"), ld = JSON.parse(await p.textContent('script[type="application/ld+json"]'));
+    const one = (k) => ld["@graph"].find((o) => o["@type"] === k), web = one("WebSite"), who = one("ProfilePage").mainEntity;
+    assert.equal(web.name, "BASH");
+    assert.ok(web.alternateName.includes("yupbash"));
+    assert.equal(web.url, "https://yupbash.vip/");
+    assert.equal(who["@type"], "Person");
+    assert.equal(who.name, "BASH");
+    assert.ok(who.alternateName.includes("yupbash"));
+    assert.ok(fs.existsSync(path.join(ROOT, new URL(who.image).pathname)));
+    /* the accounts told to search engines are the ones the page links to */
+    const links = await p.evaluate(() => [...new Set([...document.querySelectorAll('#plain a[href^="https:"]')].map((a) => a.getAttribute("href")))]);
+    assert.deepEqual([...who.sameAs].sort(), links.sort());
+    const d = await p.getAttribute('meta[name="description"]', "content");
+    for (const w of ["BASH", "yupbash", "TikTok", "Instagram"]) assert.ok(d.includes(w), w);
+    assert.ok(d.length <= 160, d.length + " characters");
+    for (const o of [{}, PHONE]) {
+      const q = await s.open("/", o), at = q.locator("#title .at");
+      assert.equal(await at.innerText(), "@yupbash on TikTok and Instagram");
+      const r = await at.boundingBox(), v = q.viewportSize();
+      assert.ok(r.x >= 0 && r.x + r.width <= v.width && r.y + r.height <= v.height);
+    }
+  });
+
   it("the tab says BASH, with a blue star", async () => {
     const p = await s.open("/");
     assert.equal(await p.title(), "BASH");

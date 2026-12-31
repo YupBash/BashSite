@@ -6,7 +6,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BASH</title>
-<meta name="description" content="BASH's memory card: who he is, his setup, his GitHub, his socials, and a snowboard run.">
+<meta name="description" content="BASH, @yupbash on TikTok and Instagram. Snowboard, video games and things he builds. All his links, his setup, and a snowboard game to play.">
 <link rel="canonical" href="https://yupbash.vip/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yupbash.vip/">
@@ -39,15 +39,35 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "Person",
-  "name": "BASH",
-  "alternateName": ["yupbash", "bashyup"],
-  "url": "https://yupbash.vip/",
-  "sameAs": [
-    "https://github.com/YupBash",
-    "https://discordapp.com/users/852685497108267019",
-    "https://www.tiktok.com/@yupbash",
-    "https://www.instagram.com/yupbash"
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://yupbash.vip/#website",
+      "name": "BASH",
+      "alternateName": ["yupbash", "yupbash.vip"],
+      "url": "https://yupbash.vip/"
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": "https://yupbash.vip/#profile",
+      "url": "https://yupbash.vip/",
+      "isPartOf": { "@id": "https://yupbash.vip/#website" },
+      "mainEntity": {
+        "@type": "Person",
+        "@id": "https://yupbash.vip/#bash",
+        "name": "BASH",
+        "alternateName": ["yupbash", "bashyup"],
+        "description": "just a random guy who likes building what he likes.",
+        "url": "https://yupbash.vip/",
+        "image": "https://yupbash.vip/assets/icon-512.png",
+        "sameAs": [
+          "https://github.com/YupBash",
+          "https://discordapp.com/users/852685497108267019",
+          "https://www.tiktok.com/@yupbash",
+          "https://www.instagram.com/yupbash"
+        ]
+      }
+    }
   ]
 }
 </script>
@@ -60,6 +80,7 @@
 <div id="title">
   <button id="start">Press start</button>
   <p>just a random guy who likes building what he likes.</p>
+  <p class="at">@yupbash on TikTok and Instagram</p>
 </div>
 
 <p id="cheat" aria-live="polite"></p>
