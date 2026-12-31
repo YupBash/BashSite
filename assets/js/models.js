@@ -872,7 +872,7 @@ var K3 = {};
     {
       id: "cheats",
       n: "Cheat codes",
-      t: "Every code is in there.",
+      t: "Earned one by one.",
       parts: [{
         /* a cartridge: grip on top, pins at the bottom, four arrows on the label */
         m: (function () {

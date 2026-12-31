@@ -71,8 +71,56 @@ describe("extras", { concurrency: 5 }, () => {
     assert.equal(await w.locator("#files button").count(), 7);
   });
 
+  it("cheat codes: hidden at first, each one is taught by a block of the save file", async () => {
+    const p = await s.open("/#cheats"), text = () => p.innerText("#file .body");
+    assert.equal(await p.locator(".codes button").count(), 0);
+    assert.equal(await p.locator(".codes .lock").count(), 6);
+    await p.waitForTimeout(900);
+    assert.doesNotMatch(await text(), /[\u2190-\u2193]/, "no arrow is given away");
+    await p.goto(s.url + "/#save");
+    assert.equal(await p.locator(".blocks .teach").count(), 5);
+    for (const b of await p.locator(".blocks button").all()) { await b.focus(); assert.doesNotMatch(await p.textContent(".what"), /[\u2190-\u2193]/); }
+    /* the ski lift teaches Blizzard, and says so at once */
+    await p.evaluate(() => BASH.credit("chair"));
+    assert.match(await p.innerText("#toast"), /Hit the ski lift/);
+    assert.match(await p.innerText("#toast"), /Cheat code: Blizzard \u2193\u2193\u2193\u2193/);
+    await p.goto(s.url + "/#cheats");
+    assert.equal(await p.locator(".codes button").count(), 1);
+    assert.match(await p.textContent(".codes button"), /^Blizzard\u2193\u2193\u2193\u2193off$/);
+    await p.goto(s.url + "/#save");
+    await p.waitForTimeout(400);
+    await p.focus('.blocks [aria-label="Hit the ski lift"]');
+    assert.match(await p.textContent(".what"), /Blizzard, \u2193\u2193\u2193\u2193/);
+    assert.match(await p.textContent('#file a[href="#cheats"]'), /1\/6/);
+    /* kept on the next visit, without a second message */
+    await p.reload();
+    await p.waitForTimeout(400);
+    assert.ok(await p.isHidden("#toast"));
+    await p.goto(s.url + "/#cheats");
+    assert.equal(await p.locator(".codes button").count(), 1);
+    assert.deepEqual(await p.problems(), []);
+  });
+
+  it("cheat codes: every one can be earned, Everything at half of the save file", async () => {
+    const p = await s.open("/#cheats", { storage: { bash_tricks: "Backflip", bash_save: JSON.stringify(["letter", "chair", "mines", "board"]) } });
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll(".codes button span:first-child")].map((e) => e.textContent)), ["Blizzard", "Moon gravity", "Time warp", "Dancing letters", "Big board"]);
+    assert.match(await p.textContent(".codes .lock"), /Everything.*25 blocks/);
+    const q = await s.open("/#cheats");
+    await q.evaluate(() => BASH.save(25));
+    await q.goto(s.url + "/#slot2");
+    await q.goto(s.url + "/#cheats");
+    assert.ok((await q.locator(".codes button").allTextContents()).some((t) => /^Everything/.test(t)));
+  });
+
+  it("cheat codes: a trick landed in the run teaches one too", async () => {
+    const p = await s.open("/#drop-in");
+    await p.waitForFunction(() => BASH.run());
+    await p.evaluate(() => BASH.learn("Backflip"));
+    assert.match(await p.innerText("#toast"), /Cheat code: Moon gravity/);
+  });
+
   it("cheat codes: typed on the title, listed in Slot 2, no score with moon gravity", async () => {
-    const p = await s.open("/");
+    const p = await s.open("/", { storage: { bash_tricks: "Backflip", bash_save: JSON.stringify(["letter", "chair", "mines", "board", "code:all"]) } });
     await type(p, "uuuu");
     assert.equal(await p.textContent("#cheat"), "Moon gravity on");
     await p.goto(s.url + "/#cheats");

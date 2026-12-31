@@ -990,6 +990,12 @@
   function para(t) {
     return el("p", "", t);
   }
+  function link(t, to) {
+    var a = el("a", "go two", t), p = el("p");
+    a.href = to;
+    p.append(a);
+    return p;
+  }
   /* the text of a file is in index.html (#plain); a few files do more than show it */
   function text(b, id) {
     var s = $('#plain [data-file="' + id + '"]');
@@ -1046,6 +1052,11 @@
       }
       CODE.forEach(function (k) {
         var li = el("li"), q = el("button");
+        if (!knows(k[0])) {
+          li.className = "lock";
+          li.append(el("span", "", k[1]), el("span", "", WAY[k[0]]));
+          return u.append(li);
+        }
         q.append(el("span", "", k[1]), el("span", "", arrows(k[2])), el("span"));
         q.onclick = function () {
           cheat(k[0]);
@@ -1058,10 +1069,15 @@
       show();
       b.append(
         cmd("cat cheats.txt"),
-        para(coarse ? "Swipe them on the title screen, or tap one here." : "Type them on the title screen, or click one here."),
+        para(!rows.length
+          ? "All locked. The Save file teaches them, one by one."
+          : coarse
+          ? "Swipe them on the title screen, or tap one here."
+          : "Type them on the title screen, or click one here."),
         u,
-        para("With Moon gravity or Big board, your score is not kept."),
       );
+      if (knows("moon") || knows("big")) b.append(para("With Moon gravity or Big board, your score is not kept."));
+      if (rows.length < CODE.length) b.append(link("Save file", "#save"));
     },
     email: function (b) {
       var k = $(".copy", b);
@@ -1542,8 +1558,25 @@
     }
     start();
   }
-  /* ---- sound: off until asked ---- */
-  var ac = null, snd = false;
+  /* ---- sound: on, unless it was turned off on an earlier visit. A browser only lets it play from the first tap or key ---- */
+  var ac = null, snd = true;
+  try {
+    snd = localStorage.getItem("bash_snd") !== "0";
+  } catch (e) {}
+  function wake(e) {
+    var A = window.AudioContext || window.webkitAudioContext, p;
+    if (!snd || !A || e && e.type === "pointerdown" && e.pointerType !== "mouse") return;
+    if (!ac) ac = new A();
+    if (ac.state !== "running" && (p = ac.resume()) && p.catch) p.catch(function () {});
+  }
+  ["pointerdown", "pointerup", "touchend", "keydown", "click"].forEach(function (k) {
+    addEventListener(k, wake, true);
+  });
+  function sndUI() {
+    $("#snd").textContent = "Sound " + (snd ? "on" : "off");
+    $("#snd").setAttribute("aria-pressed", snd);
+  }
+  sndUI();
   function blip(f) {
     if (!snd || !ac) return;
     var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
@@ -1559,9 +1592,11 @@
   }
   $("#snd").onclick = function () {
     snd = !snd;
-    if (snd && !ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-    this.textContent = "Sound " + (snd ? "on" : "off");
-    this.setAttribute("aria-pressed", snd);
+    wake();
+    sndUI();
+    try {
+      localStorage.setItem("bash_snd", snd ? 1 : 0);
+    } catch (e) {}
     if (snd) {
       [523, 659, 784, 1047].forEach(function (f, i) {
         setTimeout(function () {
@@ -1778,6 +1813,11 @@
       boardAt: function () {
         return RUN.at || 0;
       },
+      sound: function () {
+        return ac && ac.state;
+      },
+      credit: credit,
+      learn: learn,
       ghost: function () {
         return GHOST;
       },
@@ -2417,6 +2457,8 @@
     try {
       localStorage.setItem("bash_tricks", Object.keys(learnt).join("|"));
     } catch (e) {}
+    var c = taught();
+    if (c.length) toast("", c);
     return true;
   }
   /* same trick again in one run is worth half; tricks chained without a pause multiply */
@@ -3730,6 +3772,21 @@
     ["slope", "Built a slope and rode it to the end", "Your own slope has a finish line."],
     ["ghost", "Beat your ghost", "Somebody rides exactly like you. Go faster."],
   ];
+  /* the blocks that teach a cheat code. The last code, Everything, comes with half of the save file */
+  var TEACH = { chair: "blizzard", Backflip: "moon", mines: "time", letter: "dance", board: "big" }, HALF = 25, KNOWN = {},
+    WAY = { blizzard: "Near the ski lift", moon: "Land a Backflip", time: "In the mines", dance: "Near the letters", big: "Paint a board", all: "Find " + HALF + " blocks" };
+  /* a code is known once its block is found, or once somebody typed it without being told */
+  function knows(id) {
+    return !!SAVED["code:" + id] || (id === "all" ? count() >= HALF : items().some(function (q) {
+      return q.code === id && q.has();
+    }));
+  }
+  /* the codes known since the last time this was asked */
+  function taught() {
+    return CODE.filter(function (k) {
+      return !KNOWN[k[0]] && knows(k[0]) && (KNOWN[k[0]] = 1);
+    });
+  }
   function items() {
     if (ITEMS) return ITEMS;
     ITEMS = [];
@@ -3738,6 +3795,7 @@
         ITEMS.push({
           g: "trick",
           n: k,
+          code: TEACH[k],
           hint: "A trick to land in Drop in: " + k + ".",
           has: function () {
             return learnt[k];
@@ -3749,6 +3807,8 @@
       ITEMS.push({
         g: g,
         n: n,
+        code: TEACH[id],
+        use: g === "code" && id.slice(5),
         hint: hint,
         has: function () {
           return SAVED[id];
@@ -3777,17 +3837,18 @@
   function credit(id) {
     if (SAVED[id]) return;
     SAVED[id] = 1;
+    if (id.slice(0, 5) === "code:") KNOWN[id.slice(5)] = 1;
     try {
       localStorage.setItem("bash_save", JSON.stringify(Object.keys(SAVED)));
     } catch (e) {}
     var s = SECRETS.filter(function (k) {
       return k[0] === id;
-    })[0];
-    if (s) toast(s[1]);
+    })[0], c = taught();
+    if (s || c.length) toast(s ? s[1] : "", c);
     else if (count() === items().length) toast("");
   }
   var toastT = 0;
-  function toast(s) {
+  function toast(s, codes) {
     var n = count(), all = n === items().length, e = $("#toast");
     e.textContent = "";
     e.append(
@@ -3795,11 +3856,14 @@
       el("b", "", "Save file " + n * 100 / items().length + "%"),
       el("span", "", all ? "That was all of it. Go look at the title." : s),
     );
+    (codes || []).forEach(function (k) {
+      e.append(el("span", "code", "Cheat code: " + k[1] + " " + arrows(k[2])));
+    });
     e.hidden = false;
     clearTimeout(toastT);
     toastT = setTimeout(function () {
       e.hidden = true;
-    }, all ? 7000 : 3400);
+    }, all || codes && codes.length ? 7000 : 3400);
     [784, 1175].forEach(function (f, i) {
       setTimeout(function () {
         blip(f);
@@ -3858,13 +3922,33 @@
   };
   VIEW.save = function (b) {
     var g = el("div", "blocks"), what = el("p", "what"), n = count(), N = items().length, top = el("p", "pct");
-    top.append(el("b", "", n * 100 / N + "%"), " " + n + " of " + N + " blocks");
+    var a = el("a", "", "Codes " + CODE.filter(function (k) {
+      return knows(k[0]);
+    }).length + "/" + CODE.length);
+    a.href = "#cheats";
+    a.setAttribute("aria-label", "Cheat codes, " + a.textContent.slice(6).replace("/", " of "));
+    top.append(el("b", "", n * 100 / N + "%"), el("span", "", n + " of " + N), a);
+    function code(id) {
+      return CODE.filter(function (k) {
+        return k[0] === id;
+      })[0];
+    }
+    function told(k) {
+      return ", " + arrows(k[2]) + " on the title.";
+    }
     function tell(q) {
-      what.textContent = q
-        ? (q.has() ? q.n + "." : q.hint)
-        : n === N
-        ? "Nothing left to find. BASH is gold now."
-        : "Each block is something to find on this site. At 100%, BASH changes.";
+      var k = q && code(q.code || q.use);
+      what.textContent = !q
+        ? (n === N
+          ? "Nothing left to find. BASH is gold now."
+          : "Each block is something to find. A yellow corner teaches a cheat code. At 100%, BASH changes.")
+        : q.use
+        ? (knows(q.use)
+          ? (q.has() ? "Used: " : "To try: ") + k[1] + told(k)
+          : "Cheat code: " + k[1] + ". " + WAY[q.use] + ".")
+        : q.has()
+        ? q.n + "." + (k ? " Cheat code: " + k[1] + told(k) : "")
+        : q.hint + (k ? " It teaches a cheat code." : "");
     }
     items().forEach(function (q) {
       var k = el("button"), cv = el("canvas"), x = cv.getContext("2d"), has = q.has();
@@ -3881,8 +3965,8 @@
           }
         });
       }
-      k.className = has ? "has" : "";
-      k.setAttribute("aria-label", has ? q.n : "Empty block. " + q.hint);
+      k.className = (has ? "has" : "") + (q.code ? " teach" : "");
+      k.setAttribute("aria-label", has ? q.n : (q.code ? "Empty block, teaches a cheat code. " : "Empty block. ") + q.hint);
       k.append(cv);
       k.onmouseenter = k.onfocus = k.onclick = function () {
         tell(q);
@@ -3893,7 +3977,12 @@
       tell();
     };
     tell();
-    b.append(cmd("cat save.dat"), top, g, what);
+    b.append(
+      cmd("cat save.dat"),
+      top,
+      g,
+      what,
+    );
   };
   (function () {
     /* the blocks can be walked with the arrows */
@@ -3908,6 +3997,7 @@
   })();
 
   gild();
+  taught();
 
   /* ================= boot: the star, drawn in one stroke, then the picture comes in ================= */
   var BAYER = [

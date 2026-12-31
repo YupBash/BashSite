@@ -38,11 +38,11 @@ Pas de template, pas de framework, pas de build : du HTML, du CSS et du JavaScri
 </tr>
 <tr>
 <td><b>My slope</b> : pose sapins, rails et tremplins sur la montagne, descends ta piste, envoie-la par un lien.</td>
-<td><b>Save file</b> : 50 choses à trouver sur le site. À 100 %, BASH change.</td>
+<td><b>Save file</b> : 50 choses à trouver sur le site. Certaines apprennent un cheat code. À 100 %, BASH change.</td>
 </tr>
 </table>
 
-Slot 2 contient aussi **My board**, où tu dessines ta planche en pixels avant de descendre avec (10 modèles, dont 6 à débloquer avec des figures) ou de l'envoyer à quelqu'un par un simple lien, la liste des **cheat codes**, un démineur, et un fichier abîmé que personne n'a réussi à réparer.
+Slot 2 contient aussi **My board**, où tu dessines ta planche en pixels avant de descendre avec (10 modèles, dont 6 à débloquer avec des figures) ou de l'envoyer à quelqu'un par un simple lien, les **cheat codes** que tu as gagnés dans le Save file, un démineur, et un fichier abîmé que personne n'a réussi à réparer.
 
 Sur l'écran titre, un clic lance une boule de neige. Trois sur la même lettre et elle tombe. C'est aussi là que se tapent les cheat codes, avec les flèches ou en glissant le doigt.
 

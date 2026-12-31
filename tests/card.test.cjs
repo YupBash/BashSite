@@ -123,8 +123,29 @@ describe("memory card", { concurrency: 6 }, () => {
     await p.reload();
     await wait(p);
     assert.equal(await on(), true);
-    await p.click("#snd");
-    assert.equal(await p.textContent("#snd"), "Sound on");
+  });
+
+  it("sound is on, starts with the first key or tap, and stays off once turned off", async () => {
+    for (const o of [{}, PHONE]) {
+      const p = await s.open("/", o), snd = () => p.textContent("#snd"), state = () => p.evaluate(() => BASH.sound());
+      assert.equal(await snd(), "Sound on");
+      assert.equal(await p.getAttribute("#snd", "aria-pressed"), "true");
+      assert.equal(await state(), null, "nothing before the first gesture");
+      if (o === PHONE) await p.touchscreen.tap(195, 300);
+      else await p.keyboard.press("ArrowUp");
+      await p.waitForFunction(() => BASH.sound() === "running");
+      await p.click("#snd");
+      assert.equal(await snd(), "Sound off");
+      await p.reload();
+      await wait(p);
+      assert.equal(await snd(), "Sound off");
+      await p.click("#start");
+      assert.equal(await state(), null, "off is off");
+      await p.click("#snd");
+      assert.equal(await snd(), "Sound on");
+      await p.waitForFunction(() => BASH.sound() === "running");
+      assert.deepEqual(await p.problems(), []);
+    }
   });
 
   it("phone: tap to open, arrow to go back, nothing sticks out", async () => {
