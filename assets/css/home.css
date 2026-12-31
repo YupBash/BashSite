@@ -6,6 +6,21 @@ body {
 }
 body {
   touch-action: none;
+  -webkit-touch-callout: none;
+}
+/* a long press steers the board, it must not select the words around it. The text of the files stays selectable */
+body:not(.plain) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+body:not(.plain) #file .body {
+  -webkit-user-select: text;
+  user-select: text;
+}
+body:not(.plain) .body canvas,
+body:not(.plain) .body button {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* ---- without script or WebGL: just the text ---- */

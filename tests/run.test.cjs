@@ -158,6 +158,79 @@ describe("drop in, by touch", { concurrency: 5 }, () => {
     await p.touch("touchEnd");
     assert.match(await p.landed(), /Nose grab/);
   });
+  /* a thumb with exact timing, made in the page: down at x, resting, then a flick of n pixels up; it stays down or lifts */
+  const thumb = (p, o) => p.evaluate(({ x, rest = 0, flick = 0, stay, ms }) => new Promise((done) => {
+    const c = document.querySelector("#gl"), R = empty(), out = { off: 0, spin: 0 }, t0 = performance.now();
+    const send = (type, y) => c.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: "touch", clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    Object.assign(R, { x: 0, vx: 0, cx: 0, v: .4 });
+    send("pointerdown", 600);
+    let ended = !flick;
+    (function f() {
+      const t = performance.now() - t0;
+      if (t > rest && !ended) {
+        const k = Math.min(1, (t - rest) / 120);
+        send("pointermove", 600 - flick * k);
+        if (k === 1) { ended = true; if (!stay) send("pointerup", 600 - flick); }
+      }
+      if (R.air) out.jumped = 1;
+      if (t > 300 && out.x300 === undefined) out.x300 = R.x;
+      /* where the board is on the screen: 0 the middle, 1 the edge */
+      out.off = Math.max(out.off, Math.abs(BASH.boardAt()));
+      out.spin = Math.max(out.spin, Math.abs(R.spin));
+      if (t < ms) return requestAnimationFrame(f);
+      send("pointerup", 600);
+      done({ ...out, x: R.x });
+    })();
+  }), o);
+  it("a held thumb steers gently, more so near the middle, and the board stays on the screen", async () => {
+    const [a, b, c] = await Promise.all([phone(), phone(), phone()]);
+    const [edge, middle, tap] = await Promise.all([thumb(a, { x: 370, ms: 2500 }), thumb(b, { x: 220, ms: 700 }), thumb(c, { x: 370, flick: 1, ms: 700 })]);
+    assert.ok(edge.off < .75, "the board went to " + edge.off.toFixed(2));
+    assert.ok(edge.x300 > .3 && edge.x300 < 1.5, "after 0.3 s: " + edge.x300.toFixed(2));
+    assert.ok(edge.x > 6, "one can still cross the slope: " + edge.x.toFixed(2));
+    assert.ok(middle.x300 < edge.x300 * .6, middle.x300.toFixed(2) + " against " + edge.x300.toFixed(2));
+    assert.ok(tap.x < .8, "a short tap moved it by " + tap.x.toFixed(2));
+  });
+  it("a flick up jumps straight, and a thumb left on the glass does not spin the board", async () => {
+    const [a, b] = await Promise.all([phone(), phone()]);
+    const [lift, stay] = await Promise.all([thumb(a, { x: 300, flick: 90, ms: 800 }), thumb(b, { x: 300, flick: 90, stay: 1, ms: 800 })]);
+    for (const r of [lift, stay]) {
+      assert.ok(r.jumped, "it jumps");
+      assert.ok(Math.abs(r.x) < .6, "it drifted by " + r.x.toFixed(2));
+      assert.ok(r.spin < .3, "it spun by " + r.spin.toFixed(2));
+    }
+  });
+  it("after a jump, sliding the same thumb sideways spins", async () => {
+    const p = await phone();
+    await p.touch("touchStart", [200, 560]);
+    for (const y of [520, 480, 440]) await p.touch("touchMove", [200, y]);
+    await p.waitForFunction(() => BASH.run().air);
+    await p.evaluate(() => { BASH.run().vy = .24; });
+    for (const x of [230, 260, 300]) await p.touch("touchMove", [x, 440]);
+    await p.waitForFunction(() => BASH.run().spin < -2);
+    /* from the same place, back to the left: the other way round, wherever the thumb is on the screen */
+    await p.waitForFunction(() => !BASH.run().air);
+    await p.evaluate(() => { BASH.run().vx = 0; });
+    for (const y of [400, 360, 320]) await p.touch("touchMove", [300, y]);
+    await p.waitForFunction(() => BASH.run().air);
+    await p.evaluate(() => { BASH.run().vy = .24; });
+    for (const x of [270, 250, 240]) await p.touch("touchMove", [x, 320]);
+    await p.waitForFunction(() => BASH.run().spin > 1.5);
+    await p.touch("touchEnd");
+  });
+  it("a long press selects nothing, in every part of the game", async () => {
+    const p = await phone();
+    const r = await p.evaluate(() => {
+      const css = ["#gl", "#hud", "#score", "#tip", "#keys", "#snd", "#back", "#say"].map((q) => getComputedStyle(document.querySelector(q)).userSelect);
+      const e = new Event("touchstart", { bubbles: true, cancelable: true });
+      document.querySelector("#gl").dispatchEvent(e);
+      return { css, stopped: e.defaultPrevented };
+    });
+    assert.deepEqual([...new Set(r.css)], ["none"]);
+    assert.ok(r.stopped, "the browser must not start its own long press");
+    await p.goto(s.url + "/#about");
+    assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("#file .body p:last-of-type")).userSelect), "text", "the files can still be copied");
+  });
   it("hold to turn, flick to jump, but a drifting thumb does not jump", async () => {
     const p = await phone();
     await p.touch("touchStart", [330, 600]);

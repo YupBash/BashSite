@@ -1775,6 +1775,9 @@
       slide: function () {
         return AV;
       },
+      boardAt: function () {
+        return RUN.at || 0;
+      },
       ghost: function () {
         return GHOST;
       },
@@ -2459,6 +2462,7 @@
       dirR = R.spin < 0,
       f = Math.min(3, F.n) * (R.flip < 0 ? -1 : 1),
       any = S.n || F.n || grabs.length;
+    resume();
     if (F.off > 1.25) {
       R.why = "Upside down";
       crash();
@@ -2507,6 +2511,7 @@
         0;
     R.held = {};
     R.grab = null;
+    rest();
     KEY.u = KEY.d = 0;
     blip(p > .15 ? 420 : 560);
   }
@@ -2650,9 +2655,39 @@
     var now = performance.now();
     for (var k in touches) {
       var q = touches[k];
-      if (!q.g && !(RUN && RUN.air && now - q.t < q.w)) d += q.d;
+      if (!q.g && !(RUN && RUN.air && (q.still || now - q.t < q.w))) d += q.d;
     }
     return Math.max(-1, Math.min(1, d));
+  }
+  /* a thumb on the snow: the last one down leads, further from the middle turns harder, and it eases in */
+  function thumb() {
+    var q = null, k;
+    for (k in touches) if (!touches[k].g && (!q || touches[k].t0 >= q.t0)) q = touches[k];
+    if (!q) return 0;
+    var u = Math.max(0, Math.min(1, (performance.now() - q.t0) / 200)), far = Math.min(1, Math.abs(q.cx - cw / 2) / (cw * .38));
+    return q.d * (.3 + .7 * far) * u * u * (3 - 2 * u);
+  }
+  /* a phone held upright shows a narrow strip of the slope: the same slide would leave the screen in half a second */
+  function reach() {
+    for (var k in touches) return Math.max(.44, Math.min(1, W / H * .62));
+    return 1;
+  }
+  /* in the air, a thumb that was only steering or flicking does not spin: it has to slide sideways, or press again */
+  function rest() {
+    for (var k in touches) {
+      touches[k].still = 1;
+      touches[k].hx = touches[k].cx;
+    }
+  }
+  /* back on the snow, a thumb that is still there steers again, from its side of the screen */
+  function resume() {
+    for (var k in touches) {
+      var q = touches[k];
+      q.still = q.g = 0;
+      q.hx = undefined;
+      q.d = q.cx < cw / 2 ? -1 : 1;
+      q.t0 = performance.now();
+    }
   }
   function runFrame(dt, t) {
     var R = RUN, i, o, dir = R.dead ? 0 : steer(), base;
@@ -2662,7 +2697,10 @@
       if (R.rail) {
         R.x += (R.rail.x - R.x) * .3 * dt;
         R.vx = 0;
-      } else R.vx += (dir * (.085 + R.v * .3) * (R.air ? (R.grab ? .2 : .55) : 1) - R.vx) * (R.air ? .04 : .13) * dt;
+      } else {
+        var push = R.air ? dir * (R.grab ? .2 : .55) : KEY.r - KEY.l || thumb();
+        R.vx += (push * reach() * (.085 + R.v * .3) - R.vx) * (R.air ? .04 : .13) * dt;
+      }
     } else {
       R.v *= Math.pow(.955, dt);
       R.vx *= Math.pow(.95, dt);
@@ -2809,13 +2847,14 @@
       cy = R.cy = R.cy === undefined ? base : R.cy + (base + R.h * .86 - R.cy) * .16 * dt,
       cx = R.cx = R.cx === undefined
         ? 0
-        : R.cx + (R.x * .82 + (R.vs && small ? Math.max(-.45, Math.min(.45, (R.gx - R.x) * .3 || 0)) : 0) - R.cx) * .16 * dt,
+        : R.cx + (R.x * (small ? .94 : .82) + (R.vs && small ? Math.max(-.45, Math.min(.45, (R.gx - R.x) * .3 || 0)) : 0) - R.cx) * (small ? .2 : .16) * dt,
       nr = R.nr,
       jol = R.slide && R.gap < 12 && !reduced ? (12 - Math.max(0, R.gap)) * .0045 : 0,
       back = (small ? (R.vs ? 9.6 : 7.6) : 5.8) + nr * 5.4 + (R.cz = (R.cz || 0) + (Math.min(7, R.h) * .22 - (R.cz || 0)) * .1 * dt),
       tilt = (small ? .27 : .2) + nr * .06,
       P = mul(proj, mul(rz(reduced ? 0 : R.vx * .22), rx(tilt))),
       view = mul(P, tr(-cx + (Math.random() - .5) * jol, -(cy + (small ? 2.9 : 2.45) + nr * 1.7) + (Math.random() - .5) * jol, -back));
+    R.at = (R.x - cx) * proj[0] / back;
     drawSky(-R.x * .012, -tilt, t);
     begin(mul(P, tr(-cx * .12, -1, 0)), t, 66);
     mesh(RM.peaks, ID, .8, 0);
@@ -2973,6 +3012,10 @@
     if (k === "s" && RUN) RUN.gk = 0;
   });
   addEventListener("blur", letGo);
+  /* on a phone, no text selection, magnifier or "back" gesture starts from the picture */
+  c.addEventListener("touchstart", function (e) {
+    e.preventDefault();
+  }, { passive: false });
   c.addEventListener("pointerdown", function (e) {
     if (mode !== "run" || !RUN || RUN.dead) return;
     var n = Object.keys(touches).length;
@@ -2983,6 +3026,8 @@
       ly: e.clientY,
       yt: performance.now(),
       t: performance.now(),
+      t0: performance.now(),
+      cx: e.clientX,
       w: 130,
       g: n > 0 && RUN.air ? 1 : 0,
     };
@@ -3003,7 +3048,9 @@
       KEY.gd = dy > 24 ? 1 : 0;
       return;
     }
-    q.d = e.clientX < cw / 2 ? -1 : 1;
+    q.cx = e.clientX;
+    if (q.still && Math.abs(q.cx - q.hx) > 24) q.still = 0;
+    q.d = q.cx < (q.hx === undefined ? cw / 2 : q.hx) ? -1 : 1;
     var now = performance.now();
     if (q.w > 200 && now - q.t < 260) {
       q.y = q.ly = e.clientY;
@@ -3016,6 +3063,8 @@
       dy = e.clientY - q.y;
     }
     q.ly = e.clientY;
+    /* a new thumb that leaves upwards at once is a jump, not a turn */
+    if (!RUN.air && now - q.t0 < 200 && dy < -8 && -dy > Math.abs(dx) && -dy > (now - q.yt) * .2) q.t0 = now;
     if (Math.abs(dy) > 42) {
       q.y = e.clientY;
       q.yt = q.t = now;

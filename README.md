@@ -50,9 +50,9 @@ Sur l'écran titre, un clic lance une boule de neige. Trois sur la même lettre 
 
 | | Clavier | Téléphone |
 |---|---|---|
-| Tourner | Gauche, droite | Garder le doigt d'un côté |
+| Tourner | Gauche, droite | Garder le doigt d'un côté, plus près du bord pour tourner plus fort |
 | Sauter | Espace | Swipe vers le haut |
-| Rotation (en l'air) | Gauche, droite | Garder le doigt d'un côté |
+| Rotation (en l'air) | Gauche, droite | Appuyer d'un côté, ou glisser le pouce resté posé |
 | Salto (en l'air) | Haut, bas | Swipe vers le haut ou le bas |
 | Grab (en l'air) | Garder Espace, puis une flèche | Ajouter un doigt et le glisser |
 | Rail | Monter dessus, puis les flèches | Garder un côté ou swipe vers le bas |
