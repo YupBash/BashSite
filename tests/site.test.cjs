@@ -84,9 +84,9 @@ describe("site", { concurrency: 5 }, () => {
     }
   });
 
-  it("the tab says BASH, with a blue star", async () => {
+  it("the tab says BASH (@yupbash), with a blue star", async () => {
     const p = await s.open("/");
-    assert.equal(await p.title(), "BASH");
+    assert.equal(await p.title(), "BASH (@yupbash)");
     const seen = await p.evaluate(async () => {
       const js = await (await fetch("/assets/favicon-anim.js")).text();
       const all = ["/assets/favicon-16.png", "/assets/favicon-32.png", "/assets/favicon-180.png", "/assets/icon-192.png", "/assets/icon-512.png", ...js.match(/data:image[^"]+/g)];
